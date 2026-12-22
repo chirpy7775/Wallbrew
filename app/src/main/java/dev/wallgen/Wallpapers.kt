@@ -43,13 +43,13 @@ object Wallpapers {
         WallpaperManager.getInstance(app).setBitmap(bitmap, Rect(0, 0, bitmap.width, bitmap.height), true, target) != 0
     }
 
-    /** Lossless PNG in Pictures/WallGen. */
+    /** Lossless PNG in Pictures/Wallbrew. */
     fun export(context: Context, recipe: Recipe, done: (Boolean) -> Unit) = background(context, recipe, done) { app, bitmap ->
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "wallgen_${recipe.style.id}_$stamp.png")
+            put(MediaStore.Images.Media.DISPLAY_NAME, "wallbrew_${recipe.style.id}_$stamp.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/WallGen")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Wallbrew")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val resolver = app.contentResolver
@@ -69,7 +69,7 @@ object Wallpapers {
             val ok = try {
                 Renderer.get(app).renderSync(recipe, size.x, size.y)?.let { work(app, it) } ?: false
             } catch (e: Exception) {
-                Log.e("WallGen", "wallpaper job failed", e)
+                Log.e("Wallbrew", "wallpaper job failed", e)
                 false
             }
             main.post { done(ok) }

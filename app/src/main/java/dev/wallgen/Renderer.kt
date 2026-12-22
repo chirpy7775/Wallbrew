@@ -285,7 +285,7 @@ class Renderer private constructor(private val context: Context) {
     }
 
     companion object {
-        private const val TAG = "WallGen"
+        private const val TAG = "Wallbrew"
         private const val CHUNK_NS = 4_000_000L
 
         @Volatile private var instance: Renderer? = null

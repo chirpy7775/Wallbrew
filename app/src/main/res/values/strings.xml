@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">WallGen</string>
+    <string name="app_name" translatable="false">Wallbrew</string>
     <string name="style_solid">Solid colour</string>
     <string name="style_linear">Linear</string>
     <string name="style_radial">Radial</string>
@@ -63,7 +63,7 @@
     <string name="setting">Setting wallpaper…</string>
     <string name="set_done">Wallpaper set</string>
     <string name="set_failed">Could not set the wallpaper</string>
-    <string name="save_done">Saved to Pictures/WallGen</string>
+    <string name="save_done">Saved to Pictures/Wallbrew</string>
     <string name="save_failed">Could not save the image</string>
     <string name="render_failed">This wallpaper could not be drawn</string>
 </resources>

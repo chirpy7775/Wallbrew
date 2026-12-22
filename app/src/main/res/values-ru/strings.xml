@@ -62,7 +62,7 @@
     <string name="setting">Ставлю обои…</string>
     <string name="set_done">Обои установлены</string>
     <string name="set_failed">Не удалось поставить обои</string>
-    <string name="save_done">Сохранено в Pictures/WallGen</string>
+    <string name="save_done">Сохранено в Pictures/Wallbrew</string>
     <string name="save_failed">Не удалось сохранить картинку</string>
     <string name="render_failed">Не удалось нарисовать обои</string>
 </resources>

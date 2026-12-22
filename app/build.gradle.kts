@@ -13,11 +13,12 @@ android {
     namespace = "dev.wallgen"
     compileSdk = 35
     defaultConfig {
+        // The former name of the app: changing it would make updates a separate app.
         applicationId = "dev.wallgen"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
     // The shaders are shared with the web version.
     sourceSets["main"].assets.srcDir("../shared")

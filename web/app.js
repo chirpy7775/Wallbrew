@@ -58,6 +58,7 @@ const svg = id => { const t = document.createElement('template'); t.innerHTML = 
 // ---- state -------------------------------------------------------------------------------
 
 // Storage may be blocked (private mode, file://): the page works without it.
+// The keys keep the former name of the project, so favourites survive the renaming.
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem('wallgen.' + key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem('wallgen.' + key, JSON.stringify(value)); } catch { /* not kept */ } };
 const list = v => Array.isArray(v) ? v : [];
@@ -508,7 +509,7 @@ async function download() {
     const blob = await engine[type](recipe, w, h, progress, () => !job.stop);
     if (blob) {
       const url = URL.createObjectURL(blob);
-      const a = el('a', { href: url, download: `wallgen-${recipe.style}-${w}x${h}-${recipe.colors[0].slice(1).toLowerCase()}.${type === 'png' ? 'png' : 'jpg'}` });
+      const a = el('a', { href: url, download: `wallbrew-${recipe.style}-${w}x${h}-${recipe.colors[0].slice(1).toLowerCase()}.${type === 'png' ? 'png' : 'jpg'}` });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast(`${T.savedAs}: ${w}×${h}, ${(blob.size / 1e6).toFixed(1)} ${T.mb}`);
