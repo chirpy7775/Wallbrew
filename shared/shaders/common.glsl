@@ -1,0 +1,150 @@
+precision highp float;
+precision highp int;
+
+// Coordinates: p is centred and y grows DOWN. The unit is the image width on portrait
+// screens and the height on landscape ones; ext() is the picture size in these units.
+// Colours are OKLab until main() encodes them, so mixes stay even and clean.
+uniform vec2 uRes;         // whole picture, pixels
+uniform float uUnit;       // pixels per unit
+uniform vec4 uView;        // this tile: xy = origin, z = y direction, w = y start
+uniform uint uSeed;
+uniform vec3 uCol[6];
+uniform float uStop[6];
+uniform int uN;
+uniform float uR[24];      // seed-derived randoms: 0-9 style, 10-23 colour field
+uniform float uScale;      // user: 1 = as generated
+uniform float uAngle;      // user: added rotation, radians
+uniform float uContrast;   // user: 1 = as generated
+uniform float uShade;
+uniform float uGrain;
+uniform int uSamples;      // samples per pixel on edges
+uniform int uPass;         // 0 = scene into uLab, 1 = antialias + encode, 2 = encode directly,
+                           // 3 = same with every pixel supersampled (no float targets)
+uniform highp sampler2D uLab;
+uniform vec2 uLabOrigin;
+out vec4 outColor;
+
+const float TAU = 6.2831853;
+
+uvec3 pcg3(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    return v;
+}
+vec3 hash3(ivec2 c, int k) {
+    return vec3(pcg3(uvec3(ivec3(c, k)) + uvec3(uSeed, uSeed >> 7u, 0u))) / 4294967295.0;
+}
+int pick(float r, int n) { return min(int(r * float(n)), n - 1); }
+vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x + s * p.y, c * p.y - s * p.x); }
+vec2 ext() { return uRes / uUnit; }
+
+float gnoise(vec2 p) {
+    ivec2 i = ivec2(floor(p));
+    vec2 f = fract(p);
+    vec2 u = f * f * f * (f * (f * 6. - 15.) + 10.);
+    float v[4];
+    for (int k = 0; k < 4; k++) {
+        ivec2 o = ivec2(k & 1, k >> 1);
+        float a = hash3(i + o, 91).x * TAU;
+        v[k] = dot(vec2(cos(a), sin(a)), f - vec2(o));
+    }
+    return mix(mix(v[0], v[1], u.x), mix(v[2], v[3], u.x), u.y);
+}
+float fbm(vec2 p, int oct) {
+    float s = 0., a = 1.;
+    for (int i = 0; i < oct; i++) { s += a * gnoise(p); p = rot(p, .6) * 2.03 + 17.3; a *= .42; }
+    return s;
+}
+
+vec3 ramp(float t) {
+    t = clamp((t - .5) * uContrast + .5, 0., 1.);
+    vec3 c = uCol[0];
+    for (int i = 1; i < uN; i++) {
+        float x = clamp((t - uStop[i - 1]) / (uStop[i] - uStop[i - 1]), 0., 1.);
+        c = mix(c, uCol[i], mix(x, x * x * (3. - 2. * x), .65));
+    }
+    return c;
+}
+
+vec3 fLinear(vec2 p) {
+    float a = uR[10] * TAU + uAngle;
+    vec2 d = vec2(cos(a), sin(a));
+    float e = dot(abs(d), ext());
+    float v = dot(p, vec2(-d.y, d.x));
+    float t = dot(p, d) / (e * uScale) + .5;
+    t += max(uR[11] - .35, 0.) * .3 * sin(v * (1.5 + 3. * uR[12]) + TAU * uR[13]);
+    return ramp(t);
+}
+vec3 fRadial(vec2 p) {
+    vec2 c = (vec2(uR[10], uR[11]) - .5) * ext() * 1.15;
+    vec2 q = rot(p - c, uR[13] * TAU + uAngle);
+    q.x *= mix(.65, 1., uR[12]);
+    float far = length(abs(c) + .5 * ext()) * mix(.7, 1., uR[14]) * uScale;
+    float t = (sqrt(dot(q, q) + .012) - .11) / far;
+    return ramp(pow(max(t, 0.), mix(.8, 1.25, uR[15])));
+}
+vec3 fConic(vec2 p) {
+    vec2 c = (vec2(uR[10], uR[11]) - .5) * ext() * 1.35;
+    vec2 q = p - c;
+    float a = atan(q.y, q.x) + uAngle + TAU * uR[12];
+    a += (uR[13] - .5) * 1.6 * length(q) / uScale;
+    float k = uR[14] < .7 ? 1. : 2.;
+    float t = .5 + .5 * cos(a * k);
+    // Fade the singular centre point into the mid tone.
+    return ramp(mix(.5, t, smoothstep(0., .8 * uScale, length(q))));
+}
+vec3 fMesh(vec2 p) {
+    float f = 1.3 / uScale;
+    p += .16 * vec2(gnoise(p * f + 3.1), gnoise(p * f + 41.7));
+    int n = 5 + pick(uR[10], 4);
+    vec3 s = vec3(0.); float w = 0.;
+    float sharp = mix(1.3, 2.3, uR[11]) * mix(1., uContrast, .7);
+    for (int i = 0; i < n; i++) {
+        vec3 h = hash3(ivec2(i, 7), 3);
+        // Stratified over the long side so blobs never pile up in one place.
+        vec2 u = vec2(h.x, (float(i) + h.y) / float(n));
+        if (ext().x > ext().y) u = u.yx;
+        vec2 c = (u - .5) * ext() * 1.2;
+        c = rot(c, uAngle);
+        float g = pow(dot(p - c, p - c) + .05, -sharp) * mix(.6, 1.5, h.z);
+        s += g * uCol[i % uN]; w += g;
+    }
+    return s / w;
+}
+vec3 fPlasma(vec2 p) {
+    vec2 q = rot(p, uAngle) * mix(.45, 1.15, uR[10]) / uScale + uR[11] * 40.;
+    vec2 w = vec2(fbm(q, 2), fbm(q + 5.2, 2));
+    float t = fbm(q + mix(.6, 1.8, uR[12]) * w, 2);
+    return ramp(.5 + .95 * t);
+}
+
+// Colour layer under every pattern; its kind is part of the variation.
+vec3 field(vec2 p) {
+    int k = pick(uR[20], 6);
+    if (k == 0) return fRadial(p);
+    if (k == 1) return fPlasma(p);
+    if (k == 2) return fMesh(p);
+    return fLinear(p);
+}
+// Colour of one pattern cell: follows the field, scatters around it or picks at random.
+// Split in two so a style samples the (expensive to compile) field only once.
+vec2 cellPos(vec2 c, ivec2 id) {
+    return uR[21] < .45 || uR[21] >= .8 ? c : c + (hash3(id, 11).xy - .5) * .7;
+}
+vec3 cellTint(vec3 col, ivec2 id) {
+    vec3 h = hash3(id, 11);
+    if (uR[21] >= .8) col = mix(uCol[pick(h.x, uN)], col, .25);
+    col.x += (h.z - .5) * mix(.05, .15, uR[22]) * uContrast;
+    return col;
+}
+vec3 cellColor(vec2 c, ivec2 id) { return cellTint(field(cellPos(c, id)), id); }
+// Lines drawn over the field: one direction for the whole picture, so no seams.
+vec3 inkOn(vec3 bg, float k) {
+    float l = 0.;
+    for (int i = 0; i < uN; i++) l += uCol[i].x / float(uN);
+    bg.x += (l > .6 ? -k : k) * uContrast;
+    return bg;
+}
+vec3 dark(vec3 c, float k) { return c * (1. - clamp(k, 0., .9)); }

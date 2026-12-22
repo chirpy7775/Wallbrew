@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>WallGen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Генератор минималистичных обоев в 4K, 5K, 8K и выше. Работает целиком в браузере.">
+<meta name="theme-color" content="#111114">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-dice" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM7.5 18a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0-9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0-9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8zM6.5 12a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7zM5 10h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M3.9 12A3.1 3.1 0 0 1 7 8.9h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12zM8 13h8v-2H8zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24"><path d="M20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12a1 1 0 0 0 .01-1.42zM6.92 19 5 17.08l8.06-8.06 1.92 1.92z"/></symbol>
+</svg>
+
+<aside id="side">
+  <h1>WallGen</h1>
+  <section>
+    <div class="head"><h2 data-t="colors"></h2><button id="randomColors" class="link" data-t="random"></button></div>
+    <div id="chosen" class="swatches"></div>
+    <p id="colorHint" class="hint"></p>
+    <div id="library"></div>
+  </section>
+  <section>
+    <h2 data-t="style"></h2>
+    <div id="styles" class="chips"></div>
+  </section>
+  <section>
+    <h2 id="sizeTitle" data-t="size"></h2>
+    <select id="size" aria-labelledby="sizeTitle"></select>
+    <div id="custom" class="custom" hidden>
+      <input id="customW" type="number" min="64" max="16384" step="1" inputmode="numeric"><span>×</span>
+      <input id="customH" type="number" min="64" max="16384" step="1" inputmode="numeric">
+    </div>
+  </section>
+</aside>
+
+<main>
+  <div id="bar">
+    <div id="tabs" role="tablist"><button id="tabMake" role="tab" data-t="variants"></button><button id="tabSaved" role="tab"></button></div>
+    <button id="reroll" class="pill strong"><svg><use href="#i-dice"/></svg><span data-t="reroll"></span></button>
+  </div>
+  <div id="grid"></div>
+  <p id="empty" class="hint" data-t="emptySaved" hidden></p>
+  <div id="more"></div>
+</main>
+
+<div id="stage" hidden role="dialog" aria-modal="true" aria-labelledby="stageTitle" tabindex="-1">
+  <div id="view"><canvas id="big"></canvas></div>
+  <button id="prev" class="nav" data-a="prev"><svg><use href="#i-left"/></svg></button>
+  <button id="next" class="nav" data-a="next"><svg><use href="#i-right"/></svg></button>
+  <div id="panel">
+    <div class="head">
+      <h2 id="stageTitle"></h2>
+      <button id="love" class="icon" data-a="favourite" aria-pressed="false"><svg><use href="#i-heart"/></svg></button>
+      <button id="link" class="icon" data-a="copyLink"><svg><use href="#i-link"/></svg></button>
+      <button id="full" class="icon" data-a="fullscreen"><svg><use href="#i-full"/></svg></button>
+      <button id="close" class="icon" data-a="close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div id="stageColors" class="swatches"></div>
+    <div class="pair">
+      <button id="another" class="pill"><svg><use href="#i-dice"/></svg><span data-t="another"></span></button>
+      <button id="recolor" class="pill"><svg><use href="#i-palette"/></svg><span data-t="recolor"></span></button>
+    </div>
+    <div id="tune"></div>
+    <div class="save">
+      <label><span data-t="size"></span><select id="stageSize"></select></label>
+      <label><span data-t="format"></span><select id="format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
+    </div>
+    <button id="download" class="pill strong wide"><span id="downloadText"></span></button>
+    <p id="keys" class="hint" data-t="keys"></p>
+  </div>
+</div>
+
+<div id="picker" hidden role="dialog" aria-modal="true" data-a="colors" tabindex="-1">
+  <div id="sv"><i></i></div>
+  <div id="hue"><i></i></div>
+  <div class="hexrow"><b id="sample"></b><input id="hex" maxlength="7" spellcheck="false" autocomplete="off" data-a="hex"><button id="eye" class="icon" data-a="eyedropper" hidden><svg><use href="#i-pick"/></svg></button></div>
+  <div id="shades"></div>
+  <div class="pair"><button id="pickRemove" class="pill" data-t="remove"></button><button id="pickDone" class="pill strong" data-t="done"></button></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>WallGen рисует обои прямо в браузере, поэтому ему нужен JavaScript.</noscript>
+<script src="shaders.js"></script>
+<script src="core.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
