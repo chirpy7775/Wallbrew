@@ -1,6 +1,12 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+val local = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -16,14 +22,24 @@ android {
     // The shaders are shared with the web version.
     sourceSets["main"].assets.srcDir("../shared")
     buildFeatures { buildConfig = true }
+    signingConfigs {
+        local.getProperty("wallgen.keystore")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = local.getProperty("wallgen.keystore.password")
+                keyAlias = "wallgen"
+                keyPassword = storePassword
+            }
+        }
+    }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Personal build: signed with the local debug key so it installs directly.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the release key the build is signed with the local debug key and still installs.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         // Release code under another package name: measuring it leaves the user's data alone.
         create("bench") {

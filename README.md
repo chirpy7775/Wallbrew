@@ -2,7 +2,7 @@
 
 Minimalist wallpaper generator for Android and the web. Pick any colours or leave them random, choose a style, and get as many different wallpapers as you like.
 
-**[Open the web version](https://chirpy7775.github.io/WallGen/)**
+**[Open the web version](https://chirpy7775.github.io/WallGen/)** · **[Download the Android app](https://github.com/chirpy7775/WallGen/releases/latest)**
 
 ![Web version](docs/web.jpg)
 
@@ -39,7 +39,7 @@ You need JDK 17 and Android SDK 35. Set `JAVA_HOME`, and point to the SDK with `
 ./gradlew :app:assembleRelease
 ```
 
-The APK appears in `app/build/outputs/apk/release/`. It is signed with your local debug key, which is fine for personal use but not for distribution.
+The APK appears in `app/build/outputs/apk/release/`. Without a release key it is signed with your local debug key, so it cannot update the published version. To use your own key (alias `wallgen`), set `wallgen.keystore` and `wallgen.keystore.password` in `local.properties`.
 
 ## How it works
 
