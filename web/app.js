@@ -36,7 +36,8 @@ const TEXT = {
     drawFailed: 'This variant could not be drawn', mb: 'MB',
   },
 };
-const lang = /^(ru|uk|be|kk)/.test(navigator.language) ? 'ru' : 'en';
+// English everywhere, Russian only where the browser itself is set to Russian.
+const lang = /^ru\b/i.test(navigator.language) ? 'ru' : 'en';
 const T = TEXT[lang];
 document.documentElement.lang = lang;
 const $ = id => document.getElementById(id);
