@@ -1,45 +1,64 @@
 # WallGen
 
-Генератор минималистичных обоев. Две версии с общими шейдерами:
+Minimalist wallpaper generator for Android and the web. Pick any colours or leave them random, choose a style, and get as many different wallpapers as you like.
 
-- **Android 10+** (`app/`). Работает офлайн, единственное разрешение — установка обоев.
-- **Веб** (`web/`) для ПК и всего остального: 4K, 5K, 8K, 16K и любой свой размер до 16384×16384. Работает целиком в браузере, без сервера и внешних запросов.
+**[Open the web version](https://chirpy7775.github.io/WallGen/)**
 
-## Веб-версия
+![Web version](docs/web.jpg)
 
-**https://chirpy7775.github.io/WallGen/**
+## Features
 
-Локально: открыть `web/index.html` двойным кликом или выложить папку `web/` на любой статический хостинг. Нужен браузер с WebGL 2: Chrome или Edge 80+, Firefox 113+, Safari 16.4+.
+- 20 styles: solid colour, 7 gradients and 12 patterns.
+- Any colour, not just presets: up to six per wallpaper, with a full picker and hex input.
+- Smooth gradients without banding: colours are mixed in OKLab and dithered.
+- Adjustable scale, rotation, contrast, grain and a darker top edge for the status bar.
+- Everything is drawn on your device. No accounts, no ads, no network requests while generating.
+- English interface, with Russian used when the system or browser language is Russian.
 
-Сайт на GitHub Pages обновляет `.github/workflows/pages.yml` при каждом изменении в `web/`, `shared/` или `tools/`.
+![All styles](docs/styles.jpg)
 
-После правки шейдеров локально запустить `python3 tools/bundle_shaders.py`: он собирает их в `web/shaders.js`.
+## Web version
 
-- `core.js` — цвета, палитры, рецепты (те же алгоритмы, что в Android-версии).
-- `engine.js` — рендер плитками и потоковая запись PNG.
-- `app.js` — интерфейс, русский и английский.
+Made for desktop wallpapers: 4K, 5K, 8K, 16K, ultrawide, phone or any custom size up to 16384×16384, saved as PNG or JPEG. The address of an open wallpaper contains its full recipe, so a link is enough to share it.
 
-## Сборка Android-версии
+Needs a browser with WebGL 2: Chrome or Edge 80+, Firefox 113+, Safari 16.4+.
 
-Нужны JDK 17 (`JAVA_HOME`) и Android SDK 35 (`sdk.dir` в `local.properties`).
+To run it locally, open `web/index.html`. There is nothing to install or build, and the `web/` folder can be put on any static hosting.
+
+## Android app
+
+Sets the wallpaper on the home screen, the lock screen or both, at the exact size of the display. It can also save the image to the gallery, and it keeps favourites and history. Needs Android 10 or later; the only permission is setting the wallpaper.
+
+![Android app](docs/android.jpg)
+
+### Building
+
+You need JDK 17 and Android SDK 35. Set `JAVA_HOME`, and point to the SDK with `ANDROID_HOME` or `sdk.dir` in `local.properties`.
 
 ```sh
-./gradlew :app:assembleRelease   # app/build/outputs/apk/release/app-release.apk
+./gradlew :app:assembleRelease
 ```
 
-Релиз подписан локальным debug-ключом: для себя достаточно, для публикации нужен свой.
+The APK appears in `app/build/outputs/apk/release/`. It is signed with your local debug key, which is fine for personal use but not for distribution.
 
-## Устройство
+## How it works
 
-- `shared/shaders/` — рисунки, общие с веб-версией. `common.glsl` (цвет, шум, цветовое поле), файл стиля с функцией `style(p)`, `main.glsl` (сглаживание, тень, дизеринг).
-- `Recipe.kt` — рецепт обоев: стиль, цвета, seed, настройки. Один рецепт всегда даёт одну и ту же картинку.
-- `Renderer.kt` — рендер на GPU вне экрана; миниатюры, превью и сами обои рисует один и тот же код.
-- `Wallpapers.kt` — установка и сохранение в PNG.
-- `ui/` — экраны.
+There are no stored images. Every wallpaper is computed by a GLSL shader from a small recipe: style, colours, a random seed and adjustments. The same recipe always gives the same picture.
 
-Новый стиль: добавить `<имя>.glsl`; для Android — строку в `Style.kt` и название в `strings.xml`; для веба — имя в `core.js`, название в `app.js` и пересобрать `shaders.js`.
+| Path | Contents |
+| --- | --- |
+| `shared/shaders/` | Shaders used by both versions: one file per style, plus `common.glsl` and `main.glsl` |
+| `app/` | Android app, Kotlin and OpenGL ES 3 |
+| `web/` | Web version, plain JavaScript and WebGL 2 |
+| `tools/bundle_shaders.py` | Packs the shaders into `web/shaders.js`; run it after changing a shader |
 
-## Контактный лист (debug-сборка)
+### Adding a style
+
+1. Create `shared/shaders/<name>.glsl` with a `vec3 style(vec2 p)` function that returns an OKLab colour.
+2. Android: add it to `Style.kt` and its title to `strings.xml`.
+3. Web: add the name to `core.js` and its title to `app.js`, then run `python3 tools/bundle_shaders.py`.
+
+The debug build can draw a contact sheet, one row per style and one column per seed, to check a style quickly:
 
 ```sh
 adb shell "am broadcast -n dev.wallgen.debug/dev.wallgen.SheetReceiver --es filter patterns --es colors '#1F2C3B' --ei cols 10 --ei seed 1"
