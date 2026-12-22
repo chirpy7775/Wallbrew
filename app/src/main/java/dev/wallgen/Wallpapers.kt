@@ -13,9 +13,6 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import android.view.WindowManager
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.Executors
 
 object Wallpapers {
@@ -43,11 +40,10 @@ object Wallpapers {
         WallpaperManager.getInstance(app).setBitmap(bitmap, Rect(0, 0, bitmap.width, bitmap.height), true, target) != 0
     }
 
-    /** Lossless PNG in Pictures/Wallbrew. */
+    /** Lossless PNG in Pictures/Wallbrew, named after the code that brings the wallpaper back. */
     fun export(context: Context, recipe: Recipe, done: (Boolean) -> Unit) = background(context, recipe, done) { app, bitmap ->
-        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "wallbrew_${recipe.style.id}_$stamp.png")
+            put(MediaStore.Images.Media.DISPLAY_NAME, "wallbrew_${recipe.style.id}_${recipe.code()}_${bitmap.width}x${bitmap.height}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
             put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Wallbrew")
             put(MediaStore.Images.Media.IS_PENDING, 1)

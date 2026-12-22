@@ -207,7 +207,7 @@ class PickerDialog(
         // Lighter and darker versions of the same colour.
         val lch = color.toLch()
         for (i in 0 until 8) {
-            shadeColors[i] = lch.copy(l = 0.14f + i * 0.115f).toArgb()
+            shadeColors[i] = lch.copy(l = 0.14 + i * 0.115).toArgb()
             shadeFills[i].setColor(shadeColors[i])
             shades.getChildAt(i).contentDescription = shadeColors[i].hex()
         }

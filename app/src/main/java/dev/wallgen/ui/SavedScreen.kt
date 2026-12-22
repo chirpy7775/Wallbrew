@@ -35,7 +35,7 @@ class SavedScreen(main: MainActivity, private val route: Route.Saved) : Screen(m
             (old as ThumbView? ?: ThumbView(main, ratio)).apply {
                 val r = items[i]
                 show(r)
-                setOnClickListener { main.open(Route.Preview(r.colors, mutableListOf(r), 0)) }
+                setOnClickListener { main.open(Route.Preview(emptyList(), mutableListOf(r), 0)) }
             }
     }
 

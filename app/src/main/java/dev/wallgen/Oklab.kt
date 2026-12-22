@@ -7,59 +7,67 @@ import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Perceptual colour: [l] lightness 0..1, [c] chroma, [h] hue in radians. */
-data class Lch(val l: Float, val c: Float, val h: Float) {
+/**
+ * Perceptual colour: [l] lightness 0..1, [c] chroma, [h] hue in radians.
+ * Doubles and the same steps as in core.js: a code must give the same colours on both sides.
+ */
+data class Lch(val l: Double, val c: Double, val h: Double) {
 
     /** Nearest sRGB colour, reducing chroma until it fits so the hue survives. */
     fun toArgb(): Int {
+        val light = l.coerceIn(0.0, 1.0)
         var chroma = c
-        repeat(24) {
-            val rgb = linear(l.coerceIn(0f, 1f), chroma, h)
-            if (rgb.all { it in -0.002f..1.002f }) return pack(rgb)
-            chroma *= 0.88f
+        var rgb = linear(light, chroma)
+        var i = 0
+        while (i < 24 && rgb.any { it < -0.002 || it > 1.002 }) {
+            chroma *= 0.88
+            rgb = linear(light, chroma)
+            i++
         }
-        return pack(linear(l.coerceIn(0f, 1f), 0f, h))
+        return pack(rgb)
     }
 
-    private fun linear(l: Float, c: Float, h: Float): FloatArray {
+    private fun linear(l: Double, c: Double): DoubleArray {
         val a = c * cos(h)
         val b = c * sin(h)
-        val x = (l + 0.39633778f * a + 0.21580376f * b).pow(3)
-        val y = (l - 0.10556135f * a - 0.06385417f * b).pow(3)
-        val z = (l - 0.08948418f * a - 1.2914855f * b).pow(3)
-        return floatArrayOf(
-            4.0767417f * x - 3.3077116f * y + 0.23096993f * z,
-            -1.268438f * x + 2.6097574f * y - 0.3413194f * z,
-            -0.0041960863f * x - 0.7034186f * y + 1.7076147f * z,
+        val x = cube(l + 0.3963377774 * a + 0.2158037573 * b)
+        val y = cube(l - 0.1055613458 * a - 0.0638541728 * b)
+        val z = cube(l - 0.0894841775 * a - 1.2914855480 * b)
+        return doubleArrayOf(
+            4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+            -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+            -0.0041960863 * x - 0.7034186147 * y + 1.7076147010 * z,
         )
     }
 
-    private fun pack(rgb: FloatArray): Int {
-        fun enc(v: Float): Int {
-            val x = v.coerceIn(0f, 1f)
-            val s = if (x <= 0.0031308f) 12.92f * x else 1.055f * x.pow(1 / 2.4f) - 0.055f
-            return (s * 255f + 0.5f).toInt()
+    private fun cube(v: Double) = v * v * v
+
+    private fun pack(rgb: DoubleArray): Int {
+        fun enc(v: Double): Int {
+            val x = v.coerceIn(0.0, 1.0)
+            val s = if (x <= 0.0031308) 12.92 * x else 1.055 * x.pow(1 / 2.4) - 0.055
+            return (s * 255 + 0.5).toInt().coerceIn(0, 255)
         }
         return (0xFF shl 24) or (enc(rgb[0]) shl 16) or (enc(rgb[1]) shl 8) or enc(rgb[2])
     }
 }
 
 /** OKLab components, the form the shaders work in. */
-fun Int.toLab(): FloatArray {
-    fun dec(v: Int): Float {
-        val x = v / 255f
-        return if (x <= 0.04045f) x / 12.92f else ((x + 0.055f) / 1.055f).pow(2.4f)
+fun Int.toLab(): DoubleArray {
+    fun dec(v: Int): Double {
+        val x = v / 255.0
+        return if (x <= 0.04045) x / 12.92 else ((x + 0.055) / 1.055).pow(2.4)
     }
     val r = dec(this shr 16 and 255)
     val g = dec(this shr 8 and 255)
     val b = dec(this and 255)
-    val l = cbrt(0.41222147f * r + 0.53633254f * g + 0.051445995f * b)
-    val m = cbrt(0.2119035f * r + 0.6806995f * g + 0.10739696f * b)
-    val s = cbrt(0.08830246f * r + 0.28171884f * g + 0.6299787f * b)
-    return floatArrayOf(
-        0.21045426f * l + 0.7936178f * m - 0.004072047f * s,
-        1.9779985f * l - 2.4285922f * m + 0.4505937f * s,
-        0.025904037f * l + 0.78277177f * m - 0.80867577f * s,
+    val l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    val m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    val s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    return doubleArrayOf(
+        0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
     )
 }
 

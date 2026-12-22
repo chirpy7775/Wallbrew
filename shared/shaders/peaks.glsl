@@ -3,11 +3,11 @@ vec3 style(vec2 p) {
     int n = 4 + pick(uR[1], 4);
     float top = mix(-.45, .05, uR[2]) * ext().y;
     vec3 sky = mix(uCol[uN - 1], uCol[max(uN - 2, 0)], smoothstep(-.5 * ext().y, top + .4, q.y));
-    sky.x = mix(sky.x, .92, .25);
+    sky.x = mix(sky.x, mix(.92, .3, uDark), .25);
     vec2 sun = vec2((uR[3] - .5) * ext().x, top - mix(.05, .35, uR[4]));
     float r = mix(.05, .16, uR[5]);
     vec3 col = sky;
-    if (uR[6] > .4) col = mix(col, vec3(.95, col.yz * .4), length(q - sun) < r ? .85 : .25 * exp(-(length(q - sun) - r) / .15));
+    if (uR[6] > .4) col = mix(col, vec3(mix(.95, .55, uDark), col.yz * .4), length(q - sun) < r ? .85 : .25 * exp(-(length(q - sun) - r) / .15));
     for (int i = 0; i < n; i++) {
         float t = float(i) / float(n - 1);
         float x = q.x * mix(1.6, 3.2, uR[7]) / uScale + float(i) * 13.7 + uR[8] * 90.;

@@ -11,6 +11,15 @@ class Store(context: Context) {
         get() = prefs.getBoolean("instant", false)
         set(v) = prefs.edit().putBoolean("instant", v).apply()
 
+    /** What new variants should be like: dark, symmetric, with smooth colours. */
+    var wishes: Tune
+        get() = Tune(
+            dark = if (prefs.getBoolean("wishDark", false)) 1f else 0f,
+            mirror = prefs.getBoolean("wishMirror", false),
+            smooth = prefs.getBoolean("wishSmooth", false),
+        )
+        set(v) = prefs.edit().putBoolean("wishDark", v.dark > 0f).putBoolean("wishMirror", v.mirror).putBoolean("wishSmooth", v.smooth).apply()
+
     var ownColors: List<Int>
         get() = colors("own")
         set(v) = putColors("own", v)

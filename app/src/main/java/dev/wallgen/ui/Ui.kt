@@ -62,6 +62,14 @@ fun Context.pill(text: CharSequence, bg: Int = CARD_HI, fg: Int = TEXT, click: (
     setOnClickListener { click() }
 }
 
+/** Pill that is either on or off. */
+fun Context.toggle(name: Int, on: Boolean, off: Int = CARD, click: () -> Unit) =
+    pill(getString(name), if (on) TEXT else off, if (on) BG else TEXT, click).apply {
+        minHeight = dp(40)
+        setPadding(dp(16), 0, dp(16), 0)
+        isSelected = on
+    }
+
 fun Context.icon(res: Int, description: Int, bg: Int = 0, click: (View) -> Unit) = ImageView(this).apply {
     setImageResource(res)
     contentDescription = context.getString(description)

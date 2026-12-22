@@ -169,6 +169,10 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
     }
 
     private fun menu(anchor: View) = PopupMenu(main, anchor).run {
+        menu.add(R.string.open_code).setOnMenuItemClickListener {
+            CodeDialog(main) { main.open(Route.Preview(emptyList(), mutableListOf(it), 0)) }.show()
+            true
+        }
         menu.add(R.string.instant_set).apply {
             isCheckable = true
             isChecked = main.store.instantSet

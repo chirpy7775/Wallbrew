@@ -6,8 +6,8 @@ vec3 style(vec2 p) {
         float d = length(p - c) * f;
         float i = floor(d);
         float far = length(abs(c) + .5 * ext()) * f;
-        vec3 col = uR[4] < .5 ? ramp(i / far) : uCol[int(i) % uN];
-        col.x += (hash3(ivec2(int(i), 3), 9).x - .5) * .07 * uContrast;
+        vec3 col = uSmooth || uR[4] < .5 ? ramp(i / far) : uCol[int(i) % uN];
+        if (!uSmooth) col.x += (hash3(ivec2(int(i), 3), 9).x - .5) * .07 * uContrast;
         if (uR[5] > .4) col = dark(col, .32 * uContrast * exp(-(1. - fract(d)) / .18));
         return col;
     }
@@ -21,7 +21,7 @@ vec3 style(vec2 p) {
         float d = length(p - m) - r;
         if (uR[4] < .5) col = dark(col, .25 * uContrast * smoothstep(.09, 0., d) * step(0., d));
         if (d < 0.) {
-            vec3 k = uCol[pick(g.x, uN)]; k.x += (g.y - .5) * .12 * uContrast;
+            vec3 k = uSmooth ? ramp(m.y / ext().y + .5) : uCol[pick(g.x, uN)]; k.x += (g.y - .5) * .12 * uContrast;
             col = mix(col, k, mix(.35, .95, g.z));
         }
     }

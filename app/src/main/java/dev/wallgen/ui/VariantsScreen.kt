@@ -11,6 +11,7 @@ import dev.wallgen.R
 import dev.wallgen.Recipe
 import dev.wallgen.Rng
 import dev.wallgen.Style
+import dev.wallgen.Tune
 import dev.wallgen.Wallpapers
 import kotlin.random.Random
 
@@ -20,6 +21,10 @@ class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Sc
     private var count: Int = 30
     private val chips = main.row()
     private val palette = main.row()
+    private val wishes = main.row()
+    private var tune = main.store.wishes
+    /** Symmetry exists for linear gradients only, so it is offered and used when they are chosen on their own. */
+    private val symmetry get() = route.filter == Style.LINEAR.id
     private val grid = GridView(main).apply {
         numColumns = 3
         horizontalSpacing = dp(8)
@@ -35,6 +40,7 @@ class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Sc
             addView(main.icon(R.drawable.ic_dice, R.string.more_variants, CARD_HI) { reroll() }, lp(dp(48), dp(48), l = dp(8), r = dp(12)))
         }, lp(MATCH, WRAP))
         addView(main.hscroll(chips).apply { setPadding(dp(12), 0, dp(12), 0) }, lp(MATCH, WRAP, t = dp(8), b = dp(8)))
+        addView(main.hscroll(wishes).apply { setPadding(dp(12), 0, dp(12), 0) }, lp(MATCH, WRAP, b = dp(8)))
     }
 
     private val adapter: BaseAdapter = object : BaseAdapter() {
@@ -65,7 +71,7 @@ class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Sc
                 if (first + visible > total - 9) { count += 30; adapter.notifyDataSetChanged() }
             }
         })
-        fillChips(); fillPalette()
+        fillChips(); fillPalette(); fillWishes()
     }
 
     override fun insets(top: Int, bottom: Int) {
@@ -81,7 +87,7 @@ class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Sc
         val deck = Rng(route.seed + i / styles.size)
         val order = styles.indices.toMutableList()
         for (k in order.size - 1 downTo 1) { val j = deck.int(k + 1); order[k] = order[j].also { order[j] = order[k] } }
-        return Recipe.create(styles[order[i % styles.size]], route.base, rng.next())
+        return Recipe.create(styles[order[i % styles.size]], route.base, rng.shortSeed(), if (symmetry) tune else tune.copy(mirror = false))
     }
 
     private fun reroll() {
@@ -106,13 +112,27 @@ class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Sc
             chips.addView(main.pill(main.getString(name), if (on) TEXT else CARD, if (on) BG else TEXT) {
                 route.filter = id
                 for (k in items.indices) paintChip(chips.getChildAt(k) as TextView, items[k].first == id)
-                reload()
+                fillWishes(); reload()
             }.apply { minHeight = dp(40); setPadding(dp(16), 0, dp(16), 0) }, lp(WRAP, dp(40), r = dp(8)))
         }
         chips.post {
             val v = chips.getChildAt(items.indexOfFirst { it.first == route.filter }.coerceAtLeast(0))
             (chips.parent as View).scrollTo((v.left - dp(60)).coerceAtLeast(0), 0)
         }
+    }
+
+    /** What every new variant should be like. Remembered, and the colours and style stay as they are. */
+    private fun fillWishes() {
+        wishes.removeAllViews()
+        fun add(name: Int, on: Boolean, flip: Tune.() -> Tune) = wishes.addView(main.toggle(name, on) {
+            tune = tune.flip()
+            main.store.wishes = tune
+            fillWishes(); reload()
+        }, lp(WRAP, dp(40), r = dp(8)))
+        add(R.string.wish_dark, tune.dark > 0f) { copy(dark = 1f - dark) }
+        if (symmetry) add(R.string.wish_mirror, tune.mirror) { copy(mirror = !mirror) }
+        // Only when it can change something in the chosen styles.
+        if (Style.forFilter(route.filter).any { it.cells }) add(R.string.smooth, tune.smooth) { copy(smooth = !smooth) }
     }
 
     private fun paintChip(v: TextView, on: Boolean) {

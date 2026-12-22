@@ -12,7 +12,7 @@ vec3 style(vec2 p) {
     if (u < edge(i, v)) i--; else if (u >= edge(i + 1, v)) i++;
     float a = edge(i, v), b = edge(i + 1, v);
     vec2 c = rot(vec2((a + b) * .5 / f, 0.), -ang);
-    vec3 col = uR[7] < .35 ? uCol[((i % uN) + uN) % uN] : cellColor(c, ivec2(i, 0));
+    vec3 col = uR[7] < .35 && !uSmooth ? uCol[((i % uN) + uN) % uN] : cellColor(c, ivec2(i, 0));
     if (uR[8] > .45) col = dark(col, .38 * uContrast * exp(-(u - a) / .16));
     return col;
 }

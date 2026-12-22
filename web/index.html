@@ -20,6 +20,7 @@
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7zM5 10h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M3.9 12A3.1 3.1 0 0 1 7 8.9h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12zM8 13h8v-2H8zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></symbol>
   <symbol id="i-pick" viewBox="0 0 24 24"><path d="M20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12a1 1 0 0 0 .01-1.42zM6.92 19 5 17.08l8.06-8.06 1.92 1.92z"/></symbol>
 </svg>
 
@@ -36,12 +37,20 @@
     <div id="styles" class="chips"></div>
   </section>
   <section>
+    <h2 data-t="wishes"></h2>
+    <div id="wishes" class="chips"></div>
+  </section>
+  <section>
     <h2 id="sizeTitle" data-t="size"></h2>
     <select id="size" aria-labelledby="sizeTitle"></select>
     <div id="custom" class="custom" hidden>
       <input id="customW" type="number" min="64" max="16384" step="1" inputmode="numeric"><span>×</span>
       <input id="customH" type="number" min="64" max="16384" step="1" inputmode="numeric">
     </div>
+  </section>
+  <section>
+    <h2 data-t="openCode"></h2>
+    <input id="openCode" class="code" spellcheck="false" autocomplete="off" autocapitalize="off" data-a="openCode">
   </section>
 </aside>
 
@@ -73,6 +82,9 @@
       <button id="recolor" class="pill"><svg><use href="#i-palette"/></svg><span data-t="recolor"></span></button>
     </div>
     <div id="tune"></div>
+    <div id="stageToggles" class="chips"></div>
+    <p id="moveHint" class="hint" data-t="moveHint"></p>
+    <div class="hexrow"><input id="code" class="code" spellcheck="false" autocomplete="off" autocapitalize="off" data-a="code"><button id="copyCode" class="icon" data-a="copyCode"><svg><use href="#i-copy"/></svg></button></div>
     <div class="save">
       <label><span data-t="size"></span><select id="stageSize"></select></label>
       <label><span data-t="format"></span><select id="format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>

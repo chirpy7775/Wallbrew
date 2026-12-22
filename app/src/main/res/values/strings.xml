@@ -66,4 +66,19 @@
     <string name="save_done">Saved to Pictures/Wallbrew</string>
     <string name="save_failed">Could not save the image</string>
     <string name="render_failed">This wallpaper could not be drawn</string>
+    <string name="wish_dark">Dark</string>
+    <string name="mirror">Symmetric</string>
+    <string name="smooth">Smooth colours</string>
+    <string name="dark">Darker</string>
+    <string name="code">Wallpaper code</string>
+    <string name="copy">Copy</string>
+    <string name="open_code">Open by code</string>
+    <string name="code_hint">Code or link</string>
+    <string name="code_about">Paste the code of a wallpaper or a link from the web version.</string>
+    <string name="code_edit">Copy it to get this wallpaper again here or on the site. You can also type in another code.</string>
+    <string name="code_copied">Code copied</string>
+    <string name="code_bad">This does not look like a wallpaper code</string>
+    <string name="wish_mirror">Symmetric</string>
+    <string name="reset">Reset position</string>
+    <string name="move_hint">Drag the picture to move it, pinch to zoom, twist to turn.</string>
 </resources>

@@ -6,7 +6,12 @@ const GRADIENTS = ['linear', 'radial', 'conic', 'mesh', 'plasma', 'silk', 'auror
 const PATTERNS = ['stripes', 'triangles', 'hexagons', 'tiles', 'mosaic', 'dots', 'circles', 'waves', 'peaks', 'contours', 'paper', 'arcs'];
 const STYLES = ['solid', ...GRADIENTS, ...PATTERNS];
 const MAX_COLORS = 6;
-const NEUTRAL = { scale: 1, angle: 0, contrast: 1, shade: 0, grain: 0 };
+const NEUTRAL = { scale: 1, angle: 0, contrast: 1, shade: 0, grain: 0, dark: 0, mirror: 0, smooth: 0, x: 0, y: 0, old: 0 };
+// `old` marks recipes of the first versions, where colours, scale and rotation worked differently.
+/** Patterns made of separate cells: only these can have their colours smoothed. */
+const CELLS = ['stripes', 'triangles', 'hexagons', 'tiles', 'mosaic', 'circles', 'arcs'];
+/** How the halves of a symmetric linear gradient meet: softness of the middle and horizontal stretch. */
+const FOLD = [0.3, 0.35];
 
 const DEFAULT_COLORS = ('1F2C3B 1B1F2A 20302B 2E2433 33261F 263238 F44336 E91E63 9C27B0 673AB7 3F51B5 2196F3 ' +
   '03A9F4 00BCD4 009688 4CAF50 8BC34A CDDC39 FFEB3B FFC107 FF9800 FF5722 795548 607D8B ' +
@@ -36,6 +41,8 @@ const signed = x => BigInt.asIntN(64, x);
 function randomSeed() {
   return signed(crypto.getRandomValues(new BigUint64Array(1))[0]);
 }
+/** Seeds of single wallpapers have 30 bits: six characters of a code. */
+const shortSeed = rng => rng.next() & 0x3FFFFFFFn;
 
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const channels = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -118,32 +125,151 @@ const Palettes = {
   },
 };
 
+/** Night version of a palette: the same hues between almost black and dim. */
+function darken(colors, k) {
+  if (!k) return colors;
+  const lch = colors.map(hexToLch), ls = lch.map(c => c[0]);
+  const hi = Math.max(...ls), span = Math.max(hi - Math.min(...ls), 0.25);
+  return lch.map(([l, c, h]) => {
+    const target = colors.length < 2 ? 0.2 : 0.11 + 0.27 * Math.max(1 - (hi - l) / span, 0) ** 1.3;
+    const to = l + (Math.min(l, target) - l) * k;
+    return lchToHex(to, l > 0 ? c * Math.sqrt(to / l) : 0, h);
+  });
+}
+
+/** Whole steps of every setting, exactly what a code can hold. */
+const steps = t => ({
+  scale: clamp(Math.round((Math.log(t.scale) / Math.log(3) + 1) * 100), 0, 200), angle: clamp(Math.round(t.angle), -180, 180),
+  contrast: clamp(Math.round(t.contrast * 100), 0, 200), shade: clamp(Math.round(t.shade * 100), 0, 100), grain: clamp(Math.round(t.grain * 100), 0, 100),
+  dark: clamp(Math.round(t.dark * 100), 0, 100), mirror: t.mirror ? 1 : 0, smooth: t.smooth ? 1 : 0,
+  x: clamp(Math.round(t.x * 400), -2047, 2047), y: clamp(Math.round(t.y * 400), -2047, 2047), old: t.old ? 1 : 0,
+});
+const fromSteps = q => ({
+  scale: 3 ** (q.scale / 100 - 1), angle: q.angle, contrast: q.contrast / 100, shade: q.shade / 100, grain: q.grain / 100,
+  dark: q.dark / 100, mirror: q.mirror, smooth: q.smooth, x: q.x / 400, y: q.y / 400, old: q.old,
+});
+const tidy = t => fromSteps(steps(t));
+/** Settings that mean nothing for a style are dropped. */
+const tuneFor = (style, t) => {
+  const mirror = style === 'linear' && t.mirror ? 1 : 0;
+  return { ...t, old: style !== 'solid' && t.old ? 1 : 0, mirror, smooth: CELLS.includes(style) && t.smooth ? 1 : 0, ...(mirror && { x: 0, angle: 0 }) };
+};
+
+// No I, L, O and U: a code can be read out and typed in without mistakes.
+const LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
 const Recipes = {
-  /** New variant from the chosen colours; no colours means a random palette. */
-  create(style, base, seed, tune = NEUTRAL) {
+  /** New variant from the chosen colours; no colours means a random palette. `paint` is the seed of a palette used as `base`. */
+  create(style, base, seed, tune = NEUTRAL, paint = null) {
     const rng = new Rng(signed(BigInt(seed) ^ 0x5EEDn));
+    if (paint !== null) base = this.palette(paint);
     let colors = !base.length ? Palettes.random(rng)
       : style === 'solid' ? base.slice(0, 1)
       : base.length === 1 ? Palettes.around(base[0], rng)
       : rng.shuffle(base);
     if (style === 'solid') colors = colors.slice(0, 1);
-    return { style, colors, seed: String(seed), tune: { ...tune } };
+    return { style, colors, seed: String(seed), tune: tuneFor(style, tune), paint: paint === null ? null : String(paint) };
   },
-  /** Short text form for links and storage: style/colours/seed/tuning. */
+  palette: seed => Palettes.random(new Rng(signed(BigInt(seed) ^ 0x5EEDn))),
+  /** Seed of the random palette a recipe is painted with, or null if the colours came from somewhere else. */
+  paintOf(r) {
+    const same = (seed, paint) => Recipes.create(r.style, [], seed, NEUTRAL, paint).colors.join() === r.colors.join();
+    if (r.paint !== null && same(r.seed, r.paint)) return r.paint;
+    return r.style !== 'solid' && short(r.seed) && same(r.seed, null) ? r.seed : null;
+  },
+
+  /**
+   * The code people see: style, seed and only what cannot be worked out from them, five bits per character.
+   * CodeText in Recipe.kt writes the same bits.
+   */
+  code(r) {
+    const q = steps(r.tune), seed = BigInt(r.seed), style = STYLES.indexOf(r.style);
+    let bits = '';
+    const put = (v, n) => { bits += BigInt(v).toString(2).padStart(n, '0'); };
+    const color = c => put(parseInt(c.slice(1), 16), 24);
+    const given = (base, paint = null) => Recipes.create(r.style, base, r.seed, NEUTRAL, paint).colors.join() === r.colors.join();
+    if (short(r.seed)) { put(style, 5); put(seed, 30); } else { put(31, 5); put(style, 5); put(BigInt.asUintN(64, seed), 64); }
+    const one = r.colors.find(c => given([c]));
+    if (given([])) put(0, 2);
+    else if (one) { put(1, 2); color(one); }
+    else if (r.paint !== null && short(r.paint) && given([], r.paint)) { put(2, 2); put(r.paint, 30); }
+    else { put(3, 2); put(r.colors.length, 3); r.colors.forEach(color); }
+    if (!q.dark) put(0, 1); else if (q.dark === 100) put(3, 2); else { put(2, 2); put(q.dark, 7); }
+    put(q.smooth, 1);
+    put(q.mirror, 1);
+    if (q.x || q.y) { put(1, 1); put(q.x + 2048, 12); put(q.y + 2048, 12); } else put(0, 1);
+    for (const [v, usual, shift, n] of [[q.scale, 100, 0, 8], [q.angle, 0, 180, 9], [q.contrast, 100, 0, 8], [q.shade, 0, 0, 7], [q.grain, 0, 0, 7]]) {
+      if (v === usual) put(0, 1); else { put(1, 1); put(v + shift, n); }
+    }
+    put(q.old, 1);
+    let text = bits.padEnd(Math.ceil(bits.length / 5) * 5, '0').replace(/.{5}/g, b => LETTERS[parseInt(b, 2)]);
+    while (text.length > 7 && text.endsWith('0')) text = text.slice(0, -1);
+    return text.replace(/.{4}(?=.)/g, '$&-');
+  },
+  fromCode(text) {
+    const clean = text.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    if (clean.length < 7 || clean.length > 80 || [...clean].some(c => !LETTERS.includes(c))) return null;
+    const bits = [...clean].map(c => LETTERS.indexOf(c).toString(2).padStart(5, '0')).join('');
+    let at = 0;
+    const big = n => { const b = bits.slice(at, at + n).padEnd(n, '0'); at += n; return BigInt('0b' + b); };
+    const get = n => Number(big(n));
+    const color = () => '#' + get(24).toString(16).padStart(6, '0').toUpperCase();
+    let style = get(5);
+    const long = style === 31;
+    if (long) style = get(5);
+    if (style >= STYLES.length) return null;
+    style = STYLES[style];
+    const seed = long ? signed(big(64)) : big(30), kind = get(2);
+    let r;
+    if (kind === 0) r = this.create(style, [], seed);
+    else if (kind === 1) r = this.create(style, [color()], seed);
+    else if (kind === 2) r = this.create(style, [], seed, NEUTRAL, big(30));
+    else {
+      const n = get(3);
+      if (n < 1 || n > MAX_COLORS) return null;
+      r = { style, colors: Array.from({ length: n }, color), seed: String(seed), paint: null };
+    }
+    const q = steps(NEUTRAL);
+    if (get(1)) q.dark = get(1) ? 100 : get(7);
+    q.smooth = get(1);
+    q.mirror = get(1);
+    if (get(1)) { q.x = get(12) - 2048; q.y = get(12) - 2048; }
+    if (get(1)) q.scale = get(8);
+    if (get(1)) q.angle = get(9) - 180;
+    if (get(1)) q.contrast = get(8);
+    if (get(1)) q.shade = get(7);
+    if (get(1)) q.grain = get(7);
+    q.old = get(1);
+    // Anything left over or out of range is a typing mistake.
+    if (bits.length - at >= 5 || /1/.test(bits.slice(at)) || q.scale > 200 || q.contrast > 200 || Math.abs(q.angle) > 180 || Math.max(q.dark, q.shade, q.grain) > 100) return null;
+    return { ...r, tune: tuneFor(style, fromSteps(q)) };
+  },
+
+  /** Exact form for storage: style/colours/seed/tuning/palette seed. */
   encode(r) {
-    const t = r.tune, n = x => +x.toFixed(4);
+    const n = x => +x.toFixed(4);
     return [r.style, r.colors.map(c => c.slice(1).toLowerCase()).join('-'), r.seed,
-      [t.scale, t.angle, t.contrast, t.shade, t.grain].map(n).join('_')].join('/');
+      Object.keys(NEUTRAL).map(k => n(r.tune[k])).join('_'), r.paint ?? ''].join('/');
   },
+  /** Also reads the links of the first versions, where the last parts are missing. */
   decode(text) {
-    const [style, cs = '', seed = '', ts = ''] = text.split('/');
+    const [style, cs = '', seed = '', ts = '', paint = ''] = text.split('/');
     const colors = cs.split('-').map(parseHex);
     if (!STYLES.includes(style) || !colors.length || colors.length > MAX_COLORS || colors.includes(null) || !/^-?\d{1,20}$/.test(seed)) return null;
     const v = ts.split('_').map(Number);
-    const ok = v.length === 5 && v.every(Number.isFinite);
-    const tune = !ok ? { ...NEUTRAL } : {
-      scale: clamp(v[0], 1 / 3, 3), angle: clamp(v[1], -180, 180), contrast: clamp(v[2], 0, 2), shade: clamp(v[3], 0, 1), grain: clamp(v[4], 0, 1),
+    const ok = v.length >= 5 && v.every(Number.isFinite), at = (i, a, b) => clamp(v[i] ?? 0, a, b);
+    const tune = !ok ? { ...NEUTRAL, old: 1 } : {
+      scale: at(0, 1 / 3, 3), angle: at(1, -180, 180), contrast: at(2, 0, 2), shade: at(3, 0, 1), grain: at(4, 0, 1),
+      dark: at(5, 0, 1), mirror: v[6] ? 1 : 0, smooth: v[7] ? 1 : 0, x: at(8, -5.12, 5.12), y: at(9, -5.12, 5.12),
+      old: v.length === 5 || v[10] ? 1 : 0,
     };
-    return { style, colors, seed: String(signed(BigInt(seed))), tune };
+    return { style, colors, seed: String(signed(BigInt(seed))), tune: tuneFor(style, tune), paint: /^\d{1,10}$/.test(paint) ? paint : null };
+  },
+  /** Whatever a person may paste: a code or a link with one. */
+  read(text) {
+    text = text.trim();
+    text = text.slice(text.lastIndexOf('#') + 1);
+    return text.includes('/') ? this.decode(text.toLowerCase()) : this.fromCode(text);
   },
 };
+const short = seed => BigInt(seed) >= 0n && BigInt(seed) < 1n << 30n;

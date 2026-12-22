@@ -35,12 +35,17 @@ void main() {
     // One call site for style(): drivers inline it, and compiling it is the slow part.
     if (n > 0) {
         col = vec3(0.);
-        for (int i = 0; i < n; i++) col += style((n > 1 ? f + off[i] : f) / uUnit);
+        for (int i = 0; i < n; i++) col += style(rot(fold((n > 1 ? f + off[i] : f) / uUnit) - uShift, uCamera.x) / uCamera.y);
         col /= float(n);
     }
     if (uPass == 0) { outColor = vec4(col, 1.); return; }
 
     float y = pix.y / uRes.y;
+    if (uDark > 0.) {
+        // Relief drawn on top of very dark colours must not leave the visible range.
+        col.x = max(col.x, 0.);
+        col.yz *= min(1., .5 * col.x / max(length(col.yz), 1e-5));
+    }
     vec3 c = toSrgb(col, y);
     ivec2 px = ivec2(floor(pix));
     vec3 a = hash3(px, 501), b = hash3(px, 502);
@@ -49,7 +54,8 @@ void main() {
     // Launchers blend their own 8-bit scrim over the top of the screen; its steps
     // cannot be removed from below, only masked, hence the stronger noise up there.
     // Pure black stays pure black.
-    float amp = 1. + 1.5 * smoothstep(.16, .06, y);
+    // Desktops have no such scrim.
+    float amp = 1. + (uOld || uRes.y > uRes.x ? 1.5 * smoothstep(.16, .06, y) : 0.);
     if (max(c.r, max(c.g, c.b)) > .002) c += (a + b - 1.) * amp / 255.;
     outColor = vec4(clamp(c, 0., 1.), 1.);
 }

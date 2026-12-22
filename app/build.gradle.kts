@@ -17,8 +17,8 @@ android {
         applicationId = "dev.wallgen"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
     // The shaders are shared with the web version.
     sourceSets["main"].assets.srcDir("../shared")

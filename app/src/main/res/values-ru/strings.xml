@@ -65,4 +65,19 @@
     <string name="save_done">Сохранено в Pictures/Wallbrew</string>
     <string name="save_failed">Не удалось сохранить картинку</string>
     <string name="render_failed">Не удалось нарисовать обои</string>
+    <string name="wish_dark">Тёмные</string>
+    <string name="mirror">Симметрия</string>
+    <string name="smooth">Плавные цвета</string>
+    <string name="dark">Темнее</string>
+    <string name="code">Код обоев</string>
+    <string name="copy">Скопировать</string>
+    <string name="open_code">Открыть по коду</string>
+    <string name="code_hint">Код или ссылка</string>
+    <string name="code_about">Вставь код обоев или ссылку из веб-версии.</string>
+    <string name="code_edit">Скопируй, чтобы снова получить эти обои здесь или на сайте. Можно вписать и другой код.</string>
+    <string name="code_copied">Код скопирован</string>
+    <string name="code_bad">Это не похоже на код обоев</string>
+    <string name="wish_mirror">Симметричные</string>
+    <string name="reset">Вернуть на место</string>
+    <string name="move_hint">Рисунок можно двигать пальцем, а двумя менять масштаб и поворачивать.</string>
 </resources>

@@ -12,11 +12,17 @@ uniform vec3 uCol[6];
 uniform float uStop[6];
 uniform int uN;
 uniform float uR[24];      // seed-derived randoms: 0-9 style, 10-23 colour field
-uniform float uScale;      // user: 1 = as generated
-uniform float uAngle;      // user: added rotation, radians
+uniform float uScale;      // user: 1 = as generated; only linear and recipes of the first versions,
+uniform float uAngle;      // user: added rotation, radians; the others get both through uCamera
 uniform float uContrast;   // user: 1 = as generated
 uniform float uShade;
 uniform float uGrain;
+uniform float uDark;       // user: 1 = night version; the palette itself arrives already darkened
+uniform bool uSmooth;      // user: pattern cells follow the colour field instead of scattering
+uniform vec2 uFold;        // user: left mirrors right (linear only); x = softness of the middle, y = stretch, 0 = off
+uniform vec2 uShift;       // user: how far the picture is moved, in units
+uniform bool uOld;         // made by the first versions: has to look exactly as it did then
+uniform vec2 uCamera;      // user: then x = turn in radians, y = zoom of the whole picture
 uniform int uSamples;      // samples per pixel on edges
 uniform int uPass;         // 0 = scene into uLab, 1 = antialias + encode, 2 = encode directly,
                            // 3 = same with every pixel supersampled (no float targets)
@@ -39,6 +45,11 @@ vec3 hash3(ivec2 c, int k) {
 int pick(float r, int n) { return min(int(r * float(n)), n - 1); }
 vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x + s * p.y, c * p.y - s * p.x); }
 vec2 ext() { return uRes / uUnit; }
+bool mirrored() { return uFold.y > 0.; }
+vec2 fold(vec2 p) {
+    if (mirrored()) p.x = sqrt(p.x * p.x + uFold.x * uFold.x) * uFold.y;
+    return p;
+}
 
 float gnoise(vec2 p) {
     ivec2 i = ivec2(floor(p));
@@ -58,7 +69,13 @@ float fbm(vec2 p, int oct) {
     return s;
 }
 
-vec3 ramp(float t) {
+// Stretches -1..1 k times around the middle. Above 1 the ends give way instead of being cut off,
+// so a gradient never turns into two flat areas with a stripe between them.
+float squeeze(float x, float k) { return k > 1. ? k * x / sqrt(1. + (k * k - 1.) * x * x) : k * x; }
+// Slope at a stop between two segments: one curve through all colours, never past any of them.
+vec3 bend(vec3 a, vec3 b) { return mix(vec3(0.), 2. * a * b / (a + b + sign(a + b) * 1e-6 + 1e-9), step(1e-9, a * b)); }
+vec3 slope(int i) { return (uCol[i] - uCol[i - 1]) / (uStop[i] - uStop[i - 1]); }
+vec3 oldRamp(float t) {
     t = clamp((t - .5) * uContrast + .5, 0., 1.);
     vec3 c = uCol[0];
     for (int i = 1; i < uN; i++) {
@@ -67,13 +84,32 @@ vec3 ramp(float t) {
     }
     return c;
 }
+vec3 curve(float t) {
+    int i = 1;
+    for (int k = 1; k < uN - 1; k++) if (t > uStop[k]) i = k + 1;
+    float h = uStop[i] - uStop[i - 1], x = (t - uStop[i - 1]) / h, y = 1. - x;
+    vec3 s = slope(i), a = .5 * s, b = a;
+    if (i > 1) a = bend(slope(i - 1), s);
+    if (i < uN - 1) b = bend(s, slope(i + 1));
+    return mix(uCol[i - 1], uCol[i], x * x * (3. - 2. * x)) + h * x * y * (a * y - b * x);
+}
+vec3 ramp(float t) {
+    if (uOld) return oldRamp(t);
+    if (uN < 2) return uCol[0];
+    t = clamp(.5 + .5 * squeeze(clamp(2. * t - 1., -1., 1.), uContrast), 0., 1.);
+    // A short blur along the curve: without it the eye sees a crease where the speed changes at a stop.
+    // It fades towards the ends, which keep their exact colours.
+    float d = min(.24 / float(uN - 1), .5 * min(t, 1. - t));
+    return (curve(t - 2. * d) + curve(t + 2. * d) + 4. * (curve(t - d) + curve(t + d)) + 6. * curve(t)) / 16.;
+}
 
 vec3 fLinear(vec2 p) {
-    float a = uR[10] * TAU + uAngle;
+    // Mirrored pictures run straight up or down, so neither side outweighs the other.
+    float a = (mirrored() ? (uR[10] < .5 ? .25 : .75) : uR[10]) * TAU + uAngle;
     vec2 d = vec2(cos(a), sin(a));
     float e = dot(abs(d), ext());
     float v = dot(p, vec2(-d.y, d.x));
-    float t = dot(p, d) / (e * uScale) + .5;
+    float t = uOld ? dot(p, d) / (e * uScale) + .5 : .5 + .5 * squeeze(2. * dot(p, d) / e, 1. / uScale);
     t += max(uR[11] - .35, 0.) * .3 * sin(v * (1.5 + 3. * uR[12]) + TAU * uR[13]);
     return ramp(t);
 }
@@ -131,12 +167,15 @@ vec3 field(vec2 p) {
 // Colour of one pattern cell: follows the field, scatters around it or picks at random.
 // Split in two so a style samples the (expensive to compile) field only once.
 vec2 cellPos(vec2 c, ivec2 id) {
-    return uR[21] < .45 || uR[21] >= .8 ? c : c + (hash3(id, 11).xy - .5) * .7;
+    return uSmooth || uR[21] < .45 || uR[21] >= .8 ? c : c + (hash3(id, 11).xy - .5) * .7;
 }
 vec3 cellTint(vec3 col, ivec2 id) {
     vec3 h = hash3(id, 11);
-    if (uR[21] >= .8) col = mix(uCol[pick(h.x, uN)], col, .25);
-    col.x += (h.z - .5) * mix(.05, .15, uR[22]) * uContrast;
+    if (uR[21] >= .8 && !uSmooth) col = mix(uCol[pick(h.x, uN)], col, .25);
+    float d = (h.z - .5) * mix(.05, .15, uR[22]) * uContrast * (uSmooth ? .2 : 1.);
+    // Near black a fixed step would be too much, so there it becomes a proportion.
+    if (uDark > 0.) d *= mix(1., clamp(col.x * 3., .25, 1.), uDark);
+    col.x += d;
     return col;
 }
 vec3 cellColor(vec2 c, ivec2 id) { return cellTint(field(cellPos(c, id)), id); }
@@ -144,7 +183,7 @@ vec3 cellColor(vec2 c, ivec2 id) { return cellTint(field(cellPos(c, id)), id); }
 vec3 inkOn(vec3 bg, float k) {
     float l = 0.;
     for (int i = 0; i < uN; i++) l += uCol[i].x / float(uN);
-    bg.x += (l > .6 ? -k : k) * uContrast;
+    bg.x += (l > .6 ? -k : k) * uContrast * (1. - .45 * uDark);
     return bg;
 }
 vec3 dark(vec3 c, float k) { return c * (1. - clamp(k, 0., .9)); }

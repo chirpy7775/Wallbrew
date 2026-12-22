@@ -63,7 +63,7 @@ class Engine {
         throw new Error(`${style}: ${gl.getShaderInfoLog(p.fragment) || gl.getProgramInfoLog(p.program)}`);
       }
       p.at = {};
-      for (const n of ['uRes', 'uUnit', 'uView', 'uSeed', 'uCol', 'uStop', 'uN', 'uR', 'uScale', 'uAngle', 'uContrast', 'uShade', 'uGrain', 'uSamples', 'uPass', 'uLab', 'uLabOrigin']) {
+      for (const n of ['uRes', 'uUnit', 'uView', 'uSeed', 'uCol', 'uStop', 'uN', 'uR', 'uScale', 'uAngle', 'uContrast', 'uShade', 'uGrain', 'uDark', 'uSmooth', 'uFold', 'uShift', 'uCamera', 'uOld', 'uSamples', 'uPass', 'uLab', 'uLabOrigin']) {
         p.at[n] = gl.getUniformLocation(p.program, n);
       }
     }
@@ -76,7 +76,7 @@ class Engine {
     if (r !== this.valuesOf) {
       const rng = new Rng(r.seed), n = Math.min(r.colors.length, MAX_COLORS);
       const lab = new Float32Array(MAX_COLORS * 3);
-      r.colors.slice(0, n).forEach((c, i) => lab.set(hexToLab(c), i * 3));
+      darken(r.colors.slice(0, n), r.tune.dark).forEach((c, i) => lab.set(hexToLab(c), i * 3));
       const rand = Float32Array.from({ length: 24 }, () => rng.float());
       const stops = new Float32Array(MAX_COLORS);
       for (let i = 1; i < n; i++) stops[i] = stops[i - 1] + rng.range(0.55, 1.45);
@@ -93,11 +93,19 @@ class Engine {
     gl.uniform1fv(at.uStop, v.stops);
     gl.uniform1i(at.uN, v.n);
     gl.uniform1fv(at.uR, v.rand);
-    gl.uniform1f(at.uScale, t.scale);
-    gl.uniform1f(at.uAngle, t.angle * DEG);
+    // A linear gradient fits itself to the screen at any angle; everything else is zoomed and turned as a whole.
+    const own = r.style === 'linear' || t.old;
+    gl.uniform1f(at.uScale, own ? t.scale : 1);
+    gl.uniform1f(at.uAngle, own ? t.angle * DEG : 0);
+    gl.uniform2f(at.uCamera, own ? 0 : t.angle * DEG, own ? 1 : t.scale);
+    gl.uniform1i(at.uOld, t.old);
     gl.uniform1f(at.uContrast, t.contrast);
     gl.uniform1f(at.uShade, t.shade);
     gl.uniform1f(at.uGrain, t.grain);
+    gl.uniform1f(at.uDark, t.dark);
+    gl.uniform1i(at.uSmooth, t.smooth);
+    gl.uniform2fv(at.uFold, t.mirror ? FOLD : [0, 0]);
+    gl.uniform2f(at.uShift, t.x, t.y);
     gl.uniform1i(at.uLab, 0);
   }
 

@@ -18,5 +18,5 @@ vec3 style(vec2 p) {
         float r = mix(.04, .47, clamp((t - .5) * uContrast + .5, 0., 1.));
         if (length(q - c) < r) { hit = true; at = m; }
     }
-    return hit ? field(at) + vec3(.05, 0., 0.) : bg;
+    return hit ? field(at) + vec3(.05 * (1. - .5 * uDark), 0., 0.) : bg;
 }

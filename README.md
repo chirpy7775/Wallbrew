@@ -11,7 +11,10 @@ Minimalist wallpaper generator for Android and the web. Pick any colours or leav
 - 20 styles: solid colour, 7 gradients and 12 patterns.
 - Any colour, not just presets: up to six per wallpaper, with a full picker and hex input.
 - Smooth gradients without banding: colours are mixed in OKLab and dithered.
-- Adjustable scale, rotation, contrast, grain and a darker top edge for the status bar.
+- Preferences for new wallpapers: dark (good for AMOLED screens), smooth colours in patterns, symmetric linear gradients.
+- Adjustable scale, rotation, contrast, darkness, grain and a darker top edge for the status bar.
+- Drag any gradient or pattern to move it, pinch or scroll to zoom, twist to turn.
+- Every wallpaper has a short code such as `C000-4K7`. Enter it in the app or on the site to get the same wallpaper again. Saved files have the code in their name.
 - Everything is drawn on your device. No accounts, no ads, no network requests while generating.
 - English interface, with Russian used when the system or browser language is Russian.
 

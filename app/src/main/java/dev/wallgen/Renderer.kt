@@ -193,7 +193,8 @@ class Renderer private constructor(private val context: Context) {
         val rng = Rng(r.seed)
         val n = r.colors.size.coerceAtMost(Recipe.MAX_COLORS)
         val lab = FloatArray(Recipe.MAX_COLORS * 3)
-        for (i in 0 until n) r.colors[i].toLab().copyInto(lab, i * 3)
+        val colors = Palettes.darken(r.colors.take(n), r.tune.dark)
+        for (i in 0 until n) colors[i].toLab().forEachIndexed { k, v -> lab[i * 3 + k] = v.toFloat() }
         val rand = FloatArray(24) { rng.float() }
         // Uneven colour stops: another source of variety with the same palette.
         val stops = FloatArray(Recipe.MAX_COLORS)
@@ -207,11 +208,21 @@ class Renderer private constructor(private val context: Context) {
         glUniform1fv(loc("uStop"), Recipe.MAX_COLORS, stops, 0)
         glUniform1i(loc("uN"), n)
         glUniform1fv(loc("uR"), 24, rand, 0)
-        glUniform1f(loc("uScale"), r.tune.scale)
-        glUniform1f(loc("uAngle"), Math.toRadians(r.tune.angle.toDouble()).toFloat())
+        // A linear gradient fits itself to the screen at any angle; everything else is zoomed and turned as a whole.
+        val own = r.style == Style.LINEAR || r.tune.old
+        val angle = Math.toRadians(r.tune.angle.toDouble()).toFloat()
+        glUniform1f(loc("uScale"), if (own) r.tune.scale else 1f)
+        glUniform1f(loc("uAngle"), if (own) angle else 0f)
+        glUniform2f(loc("uCamera"), if (own) 0f else angle, if (own) 1f else r.tune.scale)
+        glUniform1i(loc("uOld"), if (r.tune.old) 1 else 0)
         glUniform1f(loc("uContrast"), r.tune.contrast)
         glUniform1f(loc("uShade"), r.tune.shade)
         glUniform1f(loc("uGrain"), r.tune.grain)
+        glUniform1f(loc("uDark"), r.tune.dark)
+        glUniform1i(loc("uSmooth"), if (r.tune.smooth) 1 else 0)
+        // How the halves of a symmetric gradient meet: softness of the middle and horizontal stretch.
+        if (r.tune.mirror) glUniform2f(loc("uFold"), 0.3f, 0.35f) else glUniform2f(loc("uFold"), 0f, 0f)
+        glUniform2f(loc("uShift"), r.tune.x, r.tune.y)
         glUniform1i(loc("uSamples"), 4)
         glUniform1f(loc("uUnit"), minOf(w, h).toFloat())
         glUniform4f(loc("uView"), 0f, 0f, 1f, 0f)

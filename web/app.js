@@ -14,6 +14,9 @@ const TEXT = {
     peaks: 'Горы', contours: 'Рельеф', paper: 'Слои', arcs: 'Дуги',
     scale: 'Масштаб', angle: 'Поворот', contrast: 'Контраст', shade: 'Тень сверху', grain: 'Зерно',
     mine: 'Мой экран', mineX: 'Мой экран ×', wide: 'Широкий', phone: 'Телефон', custom: 'Свой размер…', width: 'Ширина', height: 'Высота',
+    wishes: 'Предпочтения', wishDark: 'Тёмные', wishMirror: 'Симметричные', mirror: 'Симметрия', smooth: 'Плавные цвета', dark: 'Темнее',
+    reset: 'Вернуть на место', moveHint: 'Рисунок можно двигать мышкой или пальцем. Колёсико или два пальца меняют масштаб, два пальца ещё и поворачивают.',
+    code: 'Код обоев', copyCode: 'Скопировать код', openCode: 'Открыть по коду', codeHint: 'Вставь код или ссылку', codeCopied: 'Код скопирован', codeBad: 'Это не похоже на код обоев',
     linkCopied: 'Ссылка скопирована', savedAs: 'Готово', failed: 'Не получилось сделать файл. Попробуй размер поменьше или PNG.',
     noGl: 'Браузер не смог включить WebGL 2, а без него обои не нарисовать. Проверь, что включено аппаратное ускорение, или открой страницу в другом браузере.',
     drawFailed: 'Не удалось нарисовать этот вариант', mb: 'МБ',
@@ -31,6 +34,9 @@ const TEXT = {
     peaks: 'Mountains', contours: 'Contours', paper: 'Paper layers', arcs: 'Arcs',
     scale: 'Scale', angle: 'Rotation', contrast: 'Contrast', shade: 'Dark top', grain: 'Grain',
     mine: 'My screen', mineX: 'My screen ×', wide: 'Ultrawide', phone: 'Phone', custom: 'Custom size…', width: 'Width', height: 'Height',
+    wishes: 'Preferences', wishDark: 'Dark', wishMirror: 'Symmetric', mirror: 'Symmetric', smooth: 'Smooth colours', dark: 'Darker',
+    reset: 'Reset position', moveHint: 'Drag the picture to move it. Scroll or pinch to zoom, twist two fingers to turn.',
+    code: 'Wallpaper code', copyCode: 'Copy code', openCode: 'Open by code', codeHint: 'Paste a code or a link', codeCopied: 'Code copied', codeBad: 'This does not look like a wallpaper code',
     linkCopied: 'Link copied', savedAs: 'Done', failed: 'Could not make the file. Try a smaller size or PNG.',
     noGl: 'This browser could not start WebGL 2, which is needed to draw wallpapers. Check that hardware acceleration is on, or try another browser.',
     drawFailed: 'This variant could not be drawn', mb: 'MB',
@@ -63,7 +69,7 @@ const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem('
 const save = (key, value) => { try { localStorage.setItem('wallgen.' + key, JSON.stringify(value)); } catch { /* not kept */ } };
 const list = v => Array.isArray(v) ? v : [];
 
-const px = devicePixelRatio || 1;
+let px = devicePixelRatio || 1;   // changes when the page is zoomed
 // With fractional scaling the browser reports a pixel too many or too few: 1081 is really 1080.
 const real = v => [8, 10].map(m => Math.round(v / m) * m).sort((a, b) => Math.abs(a - v) - Math.abs(b - v)).find(m => px % 1 && Math.abs(m - v) <= 1.5) ?? Math.round(v);
 const mine = [real(screen.width * px), real(screen.height * px)];
@@ -81,7 +87,8 @@ const state = {
   size: load('size', Math.abs(mine[0] / mine[1] - 16 / 9) < 0.02 ? '5120x2880' : 'mineX'),
   custom: load('custom', [5120, 2880]),
   format: load('format', 'png'),
-  saved: list(load('saved', [])).filter(s => typeof s === 'string' && Recipes.decode(s)),
+  wishes: Object.fromEntries(['dark', 'mirror', 'smooth'].map(k => [k, load('wishes', {})[k] ? 1 : 0])),
+  saved: [...new Set(list(load('saved', [])).map(s => typeof s === 'string' && Recipes.decode(s)).filter(Boolean).map(Recipes.encode))],
   tab: 'make',
   seed: randomSeed(),
 };
@@ -159,12 +166,44 @@ $('randomColors').onclick = () => setBase([]);
 
 function fillStyles() {
   const chip = f => {
-    const b = el('button', { textContent: T[f], onclick: () => { state.filter = f; save('filter', f); fillStyles(); showTab('make'); } });
+    const b = el('button', { textContent: T[f], onclick: () => { state.filter = f; save('filter', f); fillStyles(); fillWishes(); showTab('make'); } });
     b.setAttribute('aria-pressed', state.filter === f);
     return b;
   };
   $('styles').replaceChildren(...['all', 'gradients', 'patterns', 'solid'].map(chip), el('hr'), ...GRADIENTS.map(chip), el('hr'), ...PATTERNS.map(chip));
 }
+
+function toggles(box, keys, values, change) {
+  box.replaceChildren(...keys.map(([key, name]) => {
+    const b = el('button', { textContent: T[name], onclick: () => change(key, values[key] ? 0 : 1) });
+    b.setAttribute('aria-pressed', !!values[key]);
+    return b;
+  }));
+}
+const shownStyles = () => ({ all: [...GRADIENTS, ...PATTERNS], gradients: GRADIENTS, patterns: PATTERNS }[state.filter] || [state.filter]);
+/** Symmetry exists for linear gradients only, so it is offered and used when they are chosen on their own. */
+const symmetry = () => state.filter === 'linear';
+function fillWishes() {
+  const keys = [['dark', 'wishDark']];
+  if (symmetry()) keys.push(['mirror', 'wishMirror']);
+  // Only when it can change something in the chosen styles.
+  if (shownStyles().some(s => CELLS.includes(s))) keys.push(['smooth', 'smooth']);
+  toggles($('wishes'), keys, state.wishes, (key, v) => {
+    state.wishes = { ...state.wishes, [key]: v };
+    save('wishes', state.wishes);
+    fillWishes();
+    showTab('make');
+  });
+}
+$('openCode').placeholder = T.codeHint;
+$('openCode').onchange = () => {
+  const text = $('openCode').value;
+  if (!text.trim()) return;
+  const r = Recipes.read(text);
+  if (!r) return toast(T.codeBad);
+  $('openCode').value = '';
+  stage.open(r, []);
+};
 
 function fillSizes() {
   const [w, h] = dimensions();
@@ -200,18 +239,18 @@ $('customW').onchange = $('customH').onchange = () => { state.custom = [+$('cust
 
 /** Item i is a pure function of the grid's seed, so scrolling back shows the same picture. */
 function variant(i) {
-  const rng = new Rng(signed(state.seed + BigInt(i) * 7919n));
+  const rng = new Rng(signed(state.seed + BigInt(i) * 7919n)), tune = { ...NEUTRAL, ...state.wishes, mirror: symmetry() ? state.wishes.mirror : 0 };
   if (state.filter === 'solid') {
-    if (!state.base.length) return Recipes.create('solid', [], signed(rng.next()));
+    if (!state.base.length) return Recipes.create('solid', [], shortSeed(rng), { ...NEUTRAL, dark: tune.dark });
     // The exact colours first, then their neighbours.
     if (i < state.base.length) return Recipes.create('solid', [state.base[i]], 1n);
     const [l, c, h] = hexToLch(state.base[i % state.base.length]);
     const near = lchToHex(clamp(l + rng.range(-0.16, 0.16), 0.05, 0.98), c * rng.range(0.6, 1.3), h + rng.range(-0.35, 0.35));
     return Recipes.create('solid', [near], 1n);
   }
-  const styles = { all: [...GRADIENTS, ...PATTERNS], gradients: GRADIENTS, patterns: PATTERNS }[state.filter] || [state.filter];
+  const styles = shownStyles();
   const deck = new Rng(signed(state.seed + BigInt(Math.floor(i / styles.length)))).shuffle(styles);
-  return Recipes.create(deck[i % styles.length], state.base, signed(rng.next()));
+  return Recipes.create(deck[i % styles.length], state.base, shortSeed(rng), tune);
 }
 
 const grid = {
@@ -300,7 +339,7 @@ function showTab(tab, keepScroll) {
   $('reroll').hidden = tab !== 'make';
   grid.clear();
   if (tab === 'make') fillPage();
-  else for (const text of state.saved) { const r = Recipes.decode(text); grid.add(r, () => stage.open(r, r.colors)); }
+  else for (const text of state.saved) { const r = Recipes.decode(text); grid.add(r, () => stage.open(r, [])); }
   $('empty').hidden = tab === 'make' || state.saved.length > 0;
   if (!keepScroll && matchMedia('(min-width: 821px)').matches) scrollTo(0, 0);
 }
@@ -322,7 +361,7 @@ const stage = {
     $('stage').hidden = false;
     $('stage').classList.remove('bare');
     document.body.classList.add('lock');
-    if (push) history.pushState({ stage: true }, '', '#' + Recipes.encode(recipe));
+    if (push) history.pushState({ stage: true }, '', '#' + Recipes.code(recipe));
     this.show(recipe);
     $('stage').focus({ preventScroll: true });
   },
@@ -345,7 +384,7 @@ const stage = {
     this.recipe = recipe;
     if (!live) {
       this.fill();
-      history.replaceState(history.state, '', '#' + Recipes.encode(recipe));
+      history.replaceState(history.state, '', '#' + Recipes.code(recipe));
     }
     this.draw(live);
   },
@@ -353,33 +392,44 @@ const stage = {
     const r = this.recipe, solid = r.style === 'solid';
     $('stageTitle').textContent = T[r.style];
     $('love').setAttribute('aria-pressed', state.saved.includes(Recipes.encode(r)));
+    $('code').value = Recipes.code(r);
     $('stageColors').replaceChildren(...swatches(r.colors, (i, at) => {
       const before = this.recipe;
-      const put = c => ({ ...before, colors: before.colors.map((o, k) => k === i ? c : o) });
+      const put = c => ({ ...before, colors: before.colors.map((o, k) => k === i ? c : o), paint: null });
       pick(at, r.colors[i], {
         live: c => this.set(put(c), true),
         cancel: () => this.set(before),
         done: c => { keep(c); fillColors(); this.base = put(c).colors; this.set(put(c)); },
-        remove: r.colors.length > 1 ? () => { this.base = before.colors.filter((_, k) => k !== i); this.set({ ...before, colors: this.base }); } : null,
+        remove: r.colors.length > 1 ? () => { this.base = before.colors.filter((_, k) => k !== i); this.set({ ...before, colors: this.base, paint: null }); } : null,
       });
     }));
     $('prev').hidden = solid || this.at === 0;
     $('next').hidden = $('another').hidden = solid;
     for (const [key, s] of Object.entries(sliders)) {
       s.input.value = s.from(r.tune[key]);
-      s.label.hidden = solid && !['shade', 'grain'].includes(key);
+      s.label.hidden = solid && !['dark', 'shade', 'grain'].includes(key) || key === 'angle' && !!r.tune.mirror;
+    }
+    const keys = r.style === 'linear' ? [['mirror', 'mirror']] : CELLS.includes(r.style) ? [['smooth', 'smooth']] : [];
+    toggles($('stageToggles'), keys, r.tune, (key, v) => this.set({ ...this.recipe, tune: tuneFor(r.style, { ...this.recipe.tune, ...(key === 'mirror' && { old: 0 }), [key]: v }) }));
+    $('moveHint').hidden = solid;
+    if (!solid && (r.tune.x || r.tune.y || r.tune.scale !== 1 || r.tune.angle)) {
+      $('stageToggles').append(el('button', { textContent: T.reset, onclick: () => this.set({ ...this.recipe, tune: { ...this.recipe.tune, x: 0, y: 0, scale: 1, angle: 0, old: 0 } }) }));
     }
   },
-  /** Size of the picture on this screen: the whole wallpaper, as large as fits. */
-  viewSize() {
-    const [W, H] = dimensions(), w = $('stage').clientWidth, h = $('stage').clientHeight, k = Math.min(w / W, h / H);
+  /**
+   * Place of the picture on this screen, in device pixels: the whole wallpaper, as large as fits.
+   * Between pixels the browser would smear it, and the fine noise that hides colour steps would turn into ripples.
+   */
+  place() {
+    const [W, H] = dimensions(), box = $('stage').getBoundingClientRect(), w = Math.round(box.width * px), h = Math.round(box.height * px), k = Math.min(w / W, h / H);
     // Same shape as the window: fill it instead of leaving hairlines.
-    return Math.abs(W / H - w / h) < 0.004 ? [w, h] : [W * k, H * k];
+    const [pw, ph] = Math.abs(W / H - w / h) < 0.004 ? [w, h] : [Math.round(W * k), Math.round(H * k)];
+    return { w: pw, h: ph, left: Math.floor((w - pw) / 2), top: matchMedia('(max-width: 820px)').matches ? 0 : Math.floor((h - ph) / 2) };
   },
   async draw(live) {
-    const mine = ++this.version, recipe = this.recipe, [cw, ch] = this.viewSize(), big = $('big');
-    const key = `${Math.round(cw * px)}x${Math.round(ch * px)}`;
-    big.style.width = cw + 'px'; big.style.height = ch + 'px';
+    const mine = ++this.version, recipe = this.recipe, at = this.place(), big = $('big');
+    const key = `${at.w}x${at.h}`;
+    Object.assign(big.style, { width: at.w / px + 'px', height: at.h / px + 'px', left: at.left / px + 'px', top: at.top / px + 'px' });
     clearTimeout(this.sharpen);
     if (!live && this.ahead?.recipe === recipe && this.ahead.key === key && this.ahead.ready) {
       this.present(this.ahead.canvas);
@@ -395,7 +445,7 @@ const stage = {
     }
     // Separate canvases: an exact picture may start before the last draft is done.
     const canvas = live ? this.rough ||= el('canvas') : this.scratch ||= el('canvas');
-    canvas.width = Math.max(1, Math.round(cw * px * k)); canvas.height = Math.max(1, Math.round(ch * px * k));
+    canvas.width = Math.max(1, Math.round(at.w * k)); canvas.height = Math.max(1, Math.round(at.h * k));
     try {
       if (live) {
         // Drafts always finish: under a moving pointer every one of them is already outdated.
@@ -418,16 +468,17 @@ const stage = {
   },
   upcoming() {
     const r = this.recipe, base = this.base.length ? this.base : r.colors, tune = JSON.stringify(r.tune);
+    // The palette stays, and as long as it came from a seed the code stays short.
+    const paint = this.base.length ? null : Recipes.paintOf(r);
     const a = this.ahead;
     if (a && a.from === r.style && a.base === base.join() && a.tune === tune) return a;
-    return this.ahead = { from: r.style, base: base.join(), tune, recipe: Recipes.create(r.style, base, randomSeed(), r.tune) };
+    return this.ahead = { from: r.style, base: base.join(), tune, recipe: Recipes.create(r.style, base, shortSeed(new Rng(randomSeed())), { ...r.tune, x: 0, y: 0, old: 0 }, paint) };
   },
   /** Draws the next variant in advance, so the arrow key answers at once. */
   async prefetch() {
     this.busy = false;
     if (this.recipe.style === 'solid' || this.at < this.history.length - 1 || exporting) return;
-    const mine = this.version, a = this.upcoming(), [cw, ch] = this.viewSize();
-    const w = Math.round(cw * px), h = Math.round(ch * px);
+    const mine = this.version, a = this.upcoming(), { w, h } = this.place();
     if (a.ready && a.key === `${w}x${h}`) return;
     a.canvas = el('canvas', { width: w, height: h });
     a.key = `${w}x${h}`;
@@ -448,7 +499,7 @@ const slider = (key, from, to, neutral) => {
   const label = el('label', {}, el('span', { textContent: T[key] }), input);
   input.oninput = () => {
     const v = Math.abs(input.value / 1000 - neutral) < 0.02 ? neutral : input.value / 1000;
-    stage.set({ ...stage.recipe, tune: { ...stage.recipe.tune, [key]: to(v) } }, true);
+    stage.set({ ...stage.recipe, tune: tidy({ ...stage.recipe.tune, [key]: to(v), ...(['scale', 'angle'].includes(key) && { old: 0 }) }) }, true);
   };
   input.onchange = () => stage.set(stage.recipe);
   input.ondblclick = () => stage.set({ ...stage.recipe, tune: { ...stage.recipe.tune, [key]: NEUTRAL[key] } });
@@ -460,6 +511,7 @@ const sliders = {
   scale: slider('scale', v => 1000 * (Math.log(v) / Math.log(3) / 2 + 0.5), v => 3 ** ((v - 0.5) * 2), 0.5),
   angle: slider('angle', v => 1000 * (v / 360 + 0.5), v => (v - 0.5) * 360, 0.5),
   contrast: slider('contrast', v => 500 * v, v => v * 2, 0.5),
+  dark: slider('dark', v => 1000 * v, v => v, 0),
   shade: slider('shade', v => 1000 * v, v => v, 0),
   grain: slider('grain', v => 1000 * v, v => v, 0),
 };
@@ -468,9 +520,9 @@ $('next').onclick = () => stage.next();
 $('prev').onclick = () => stage.previous();
 $('another').onclick = () => stage.next(true);
 $('recolor').onclick = () => {
-  const colors = Palettes.random(new Rng(randomSeed()));
-  stage.base = stage.recipe.style === 'solid' ? colors.slice(0, 1) : colors;
-  stage.set({ ...stage.recipe, colors: stage.base });
+  const r = stage.recipe;
+  stage.base = [];
+  stage.set(Recipes.create(r.style, [], r.seed, r.tune, shortSeed(new Rng(randomSeed()))));
 };
 $('close').onclick = () => stage.close();
 $('love').onclick = () => {
@@ -483,19 +535,83 @@ $('love').onclick = () => {
 $('link').onclick = async () => {
   try { await navigator.clipboard.writeText(location.href); toast(T.linkCopied); } catch { prompt(T.copyLink, location.href); }
 };
+$('code').onchange = () => {
+  const r = Recipes.read($('code').value);
+  if (!r) { toast(T.codeBad); $('code').value = Recipes.code(stage.recipe); return; }
+  stage.base = [];
+  stage.set(r);
+};
+$('code').onkeydown = e => { if (e.key === 'Enter') $('code').blur(); };
+$('code').onfocus = () => $('code').select();
+$('copyCode').onclick = async () => {
+  const code = Recipes.code(stage.recipe);
+  try { await navigator.clipboard.writeText(code); toast(T.codeCopied); } catch { prompt(T.copyCode, code); }
+};
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen?.();
 document.addEventListener('fullscreenchange', () => $('stage').classList.toggle('bare', !!document.fullscreenElement));
-let down = null;
-$('view').onpointerdown = e => down = [e.clientX, e.clientY];
-$('view').onpointerup = e => {
-  if (!down) return;
-  const dx = e.clientX - down[0], dy = e.clientY - down[1];
-  down = null;
-  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? stage.next() : stage.previous();
-  else if (Math.hypot(dx, dy) < 8) $('stage').classList.toggle('bare');
+
+// Moving the picture by hand: one pointer drags, two also zoom and turn, the wheel zooms.
+const hand = {
+  points: new Map(), last: null, moved: 0, resting: 0,
+  /** Middle of the pointers in picture units from its centre, then their distance and direction. */
+  read() {
+    const box = $('big').getBoundingClientRect(), unit = Math.min(box.width, box.height), p = [...this.points.values()];
+    const at = (x, y) => [(x - box.left - box.width / 2) / unit, (y - box.top - box.height / 2) / unit];
+    const [a, b = a] = p.map(q => at(...q));
+    return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, span: Math.hypot(b[0] - a[0], b[1] - a[1]), turn: Math.atan2(b[1] - a[1], b[0] - a[0]), n: p.length };
+  },
+  /** Whatever is under `from` ends up under `to`, `zoom` times larger and turned by `turn`. */
+  apply(from, to, zoom, turn) {
+    const r = stage.recipe, t = r.tune;
+    if (r.style === 'solid') return;
+    if (t.mirror) turn = 0;
+    const scale = clamp(t.scale * zoom, 1 / 3, 3), k = scale / t.scale, c = Math.cos(turn) * k, s = Math.sin(turn) * k;
+    const dx = from.x - t.x, dy = from.y - t.y;
+    let angle = t.angle + turn / DEG;
+    angle -= 360 * Math.round(angle / 360);
+    stage.set({ ...r, tune: tuneFor(r.style, { ...t, old: 0, scale, angle, x: clamp(to.x - (c * dx - s * dy), -5, 5), y: clamp(to.y - (s * dx + c * dy), -5, 5) }) }, true);
+  },
+  rest() {
+    clearTimeout(this.resting);
+    if (stage.recipe) stage.set({ ...stage.recipe, tune: tidy(stage.recipe.tune) });
+  },
 };
+$('view').onpointerdown = e => {
+  if (e.button) return;
+  $('view').setPointerCapture(e.pointerId);
+  if (!hand.points.size) hand.moved = 0;
+  hand.points.set(e.pointerId, [e.clientX, e.clientY]);
+  hand.last = hand.read();
+};
+$('view').onpointermove = e => {
+  const old = hand.points.get(e.pointerId);
+  if (!old || !stage.recipe) return;
+  hand.moved += Math.hypot(e.clientX - old[0], e.clientY - old[1]);
+  hand.points.set(e.pointerId, [e.clientX, e.clientY]);
+  if (hand.moved < 6) return;
+  const now = hand.read(), two = now.n > 1 && hand.last.span > 0.02 && now.span > 0.02;
+  hand.apply(hand.last, now, two ? now.span / hand.last.span : 1, two ? now.turn - hand.last.turn : 0);
+  hand.last = now;
+};
+$('view').onpointerup = $('view').onpointercancel = e => {
+  if (!hand.points.delete(e.pointerId)) return;
+  if (hand.points.size) { hand.last = hand.read(); return; }
+  if (hand.moved >= 6) hand.rest();
+  else if (e.type === 'pointerup') $('stage').classList.toggle('bare');
+};
+$('view').addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!stage.recipe || hand.points.size || e.deltaY === 0) return;
+  hand.points.set('wheel', [e.clientX, e.clientY]);
+  const at = hand.read();
+  hand.points.clear();
+  // Lines on some mice, pixels on others.
+  hand.apply(at, at, Math.exp(-clamp(e.deltaMode ? e.deltaY * 30 : e.deltaY, -120, 120) * 0.0012), 0);
+  clearTimeout(hand.resting);
+  hand.resting = setTimeout(() => hand.rest(), 250);
+}, { passive: false });
 let resizing;
-addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (stage.recipe) stage.draw(); grid.redraw(); }, 150); });
+addEventListener('resize', () => { px = devicePixelRatio || 1; clearTimeout(resizing); resizing = setTimeout(() => { if (stage.recipe) stage.draw(); grid.redraw(); }, 150); });
 
 $('format').value = state.format === 'jpeg' ? 'jpeg' : 'png';
 $('format').onchange = e => { state.format = e.target.value; save('format', state.format); };
@@ -509,7 +625,7 @@ async function download() {
     const blob = await engine[type](recipe, w, h, progress, () => !job.stop);
     if (blob) {
       const url = URL.createObjectURL(blob);
-      const a = el('a', { href: url, download: `wallbrew-${recipe.style}-${w}x${h}-${recipe.colors[0].slice(1).toLowerCase()}.${type === 'png' ? 'png' : 'jpg'}` });
+      const a = el('a', { href: url, download: `wallbrew_${recipe.style}_${Recipes.code(recipe)}_${w}x${h}.${type === 'png' ? 'png' : 'jpg'}` });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast(`${T.savedAs}: ${w}×${h}, ${(blob.size / 1e6).toFixed(1)} ${T.mb}`);
@@ -540,8 +656,8 @@ addEventListener('focusin', e => {
   if (box && !box.contains(e.target)) box.focus({ preventScroll: true });
 });
 addEventListener('popstate', () => {
-  const r = Recipes.decode(location.hash.slice(1));
-  if (!r) stage.close(true); else if (!stage.recipe) stage.open(r, r.colors, false); else { stage.history = [r]; stage.at = 0; stage.show(r); }
+  const r = Recipes.read(location.hash);
+  if (!r) stage.close(true); else if (!stage.recipe) stage.open(r, [], false); else { stage.history = [r]; stage.at = 0; stage.show(r); }
 });
 
 // ---- picker ------------------------------------------------------------------------------
@@ -611,8 +727,9 @@ if ('EyeDropper' in window) {
 
 fillColors();
 fillStyles();
+fillWishes();
 fillSizes();
 showTab('make');
-const linked = Recipes.decode(location.hash.slice(1));
-if (linked) stage.open(linked, linked.colors, false);
+const linked = Recipes.read(location.hash);
+if (linked) stage.open(linked, [], false);
 }

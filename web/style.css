@@ -38,7 +38,7 @@ svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
 .chips button[aria-pressed=true], #tabs button[aria-selected=true] { background: var(--text); color: var(--bg); }
 .chips hr { flex-basis: 100%; border: 0; margin: 2px 0; }
 
-select, input[type=number], #hex { background: var(--raised); border: 1px solid transparent; border-radius: 12px; height: 44px; padding: 0 12px; width: 100%; }
+select, input[type=number], #hex, .code { background: var(--raised); border: 1px solid transparent; border-radius: 12px; height: 44px; padding: 0 12px; width: 100%; }
 .custom { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); }
 .custom input { color: var(--text); }
 
@@ -61,8 +61,9 @@ main { padding: 18px 24px 40px 12px; min-height: 100vh; }
 #more { height: 1px; }
 
 #stage { position: fixed; inset: 0; z-index: 10; background: #000; outline: none; }
-#view { position: absolute; inset: 0; display: grid; place-items: center; touch-action: pan-y; }
-#big { display: block; }
+#view { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+#view:active { cursor: grabbing; }
+#big { position: absolute; }
 .nav { position: absolute; top: 50%; left: 14px; margin-top: -24px; width: 48px; height: 48px; border-radius: 50%; background: #1a1a1ed0; display: grid; place-items: center; }
 .nav:hover { background: var(--raised); }
 #next { left: auto; right: 362px; }
@@ -97,6 +98,11 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
 .hexrow { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
 #sample { width: 44px; height: 44px; border-radius: 12px; border: 1px solid #ffffff40; flex: none; }
 #hex { font-family: ui-monospace, Consolas, monospace; font-size: 16px; }
+#stageToggles:empty { display: none; }
+.code { font: 15px ui-monospace, Consolas, monospace; text-overflow: ellipsis; }
+#stageToggles { margin-top: 8px; }
+#stageToggles button { background: var(--raised); }
+#stageToggles button[aria-pressed=true] { background: var(--text); }
 #shades { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-top: 12px; }
 #shades button { height: 34px; border-radius: 8px; }
 #toast { position: fixed; z-index: 30; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .18s; background: var(--text); color: var(--bg); padding: 11px 20px; border-radius: 24px; max-width: calc(100vw - 32px); text-align: center; }
@@ -112,7 +118,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
   .chips button { flex: none; }
   main { padding: 0 16px 32px; }
   #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 56%; }
-  #view { place-items: start center; }
   .nav { top: 22%; }
   #next { right: 14px; }
   #keys { display: none; }

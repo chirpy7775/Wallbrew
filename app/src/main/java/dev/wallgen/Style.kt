@@ -25,9 +25,13 @@ enum class Style(val title: Int, val pattern: Boolean) {
 
     val id = name.lowercase()
 
+    /** Made of separate cells: only these can have their colours smoothed. */
+    val cells get() = this in cellular
+
     companion object {
         val gradients = entries.filter { !it.pattern && it != SOLID }
         val patterns = entries.filter { it.pattern }
+        private val cellular = setOf(STRIPES, TRIANGLES, HEXAGONS, TILES, MOSAIC, CIRCLES, ARCS)
         fun of(id: String?) = entries.firstOrNull { it.id == id }
 
         /** Filter is "all", "gradients", "patterns" or a style id. */

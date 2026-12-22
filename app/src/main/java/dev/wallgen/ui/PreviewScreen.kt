@@ -8,11 +8,11 @@ import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
-import dev.wallgen.Palettes
 import dev.wallgen.R
 import dev.wallgen.Recipe
 import dev.wallgen.Renderer
@@ -21,6 +21,10 @@ import dev.wallgen.Style
 import dev.wallgen.Tune
 import dev.wallgen.Wallpapers
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** The wallpaper at full size. Swipe for another variant, tap to hide the controls. */
@@ -56,14 +60,90 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
                 return true
             }
             override fun onFling(a: MotionEvent?, b: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (route.tuning || hand.used) return false
                 if (abs(vx) < abs(vy) * 1.3f) return false
                 if (vx < 0) next() else previous()
                 return true
             }
         })
         @SuppressLint("ClickableViewAccessibility")
-        image.setOnTouchListener { _, e -> gestures.onTouchEvent(e) }
+        image.setOnTouchListener { _, e ->
+            hand.touch(e)
+            gestures.onTouchEvent(e)
+        }
         fill()
+    }
+
+    /**
+     * Moves the picture itself: two fingers drag, zoom and turn it at any time,
+     * one finger drags it while the settings are open (otherwise it swipes to the next variant).
+     */
+    private val hand = object {
+        /** This touch has moved the picture, so it is neither a tap nor a swipe. */
+        var used = false
+        private val slop = ViewConfiguration.get(main).scaledTouchSlop
+        private val unit = minOf(size.x, size.y).toFloat()
+        private var fingers = 0
+        private var x = 0f
+        private var y = 0f
+        private var span = 0f
+        private var turn = 0f
+        private var startX = 0f
+        private var startY = 0f
+
+        /** Middle of the fingers in picture units from its centre, their distance and direction. */
+        private fun read(e: MotionEvent, skip: Int = -1) {
+            val at = (0 until e.pointerCount).filter { it != skip }.take(2)
+            fingers = at.size
+            if (at.isEmpty()) return
+            val a = at.first()
+            val b = at.last()
+            x = ((e.getX(a) + e.getX(b)) / 2 - size.x / 2f) / unit
+            y = ((e.getY(a) + e.getY(b)) / 2 - size.y / 2f) / unit
+            span = hypot(e.getX(b) - e.getX(a), e.getY(b) - e.getY(a)) / unit
+            turn = atan2(e.getY(b) - e.getY(a), e.getX(b) - e.getX(a))
+        }
+
+        fun touch(e: MotionEvent) {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { used = false; read(e); startX = x; startY = y }
+                MotionEvent.ACTION_POINTER_DOWN -> read(e)
+                MotionEvent.ACTION_POINTER_UP -> read(e, e.actionIndex)
+                MotionEvent.ACTION_MOVE -> move(e)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (used) {
+                    recipe = recipe.copy(tune = recipe.tune.tidy())
+                    fill(); draw()
+                }
+            }
+        }
+
+        private fun move(e: MotionEvent) {
+            if (solid || fingers < 2 && !used && !route.tuning) return
+            val (x0, y0) = x to y
+            val (span0, turn0) = span to turn
+            if (!used && fingers < 2) {
+                read(e)
+                if (hypot(x - startX, y - startY) * unit < slop) return
+                used = true
+                return
+            }
+            read(e)
+            used = true
+            val t = recipe.tune
+            val two = fingers > 1 && span > 0.02f && span0 > 0.02f
+            val scale = if (two) (t.scale * span / span0).coerceIn(1 / 3f, 3f) else t.scale
+            val angle = if (two && !t.mirror) turn - turn0 else 0f
+            // Whatever was between the fingers stays there.
+            val c = cos(angle) * scale / t.scale
+            val s = sin(angle) * scale / t.scale
+            val dx = x0 - t.x
+            val dy = y0 - t.y
+            val degrees = t.angle + Math.toDegrees(angle.toDouble()).toFloat()
+            tune(t.copy(
+                scale = scale, angle = degrees - 360 * Math.round(degrees / 360),
+                x = (x - (c * dx - s * dy)).coerceIn(-5f, 5f), y = (y - (s * dx + c * dy)).coerceIn(-5f, 5f), old = false,
+            ))
+        }
     }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); draw() }
@@ -114,8 +194,11 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
     private fun upcoming(): Recipe {
         // Random mode keeps the current palette; a new one is a separate button.
         val base = route.base.ifEmpty { recipe.colors }
-        ahead?.takeIf { it.first == base && it.second.style == recipe.style && it.second.tune == recipe.tune }?.let { return it.second }
-        return Recipe.create(recipe.style, base, Random.nextLong(), recipe.tune).also { ahead = base to it }
+        val tune = recipe.tune.copy(x = 0f, y = 0f, old = false)
+        ahead?.takeIf { it.first == base && it.second.style == recipe.style && it.second.tune == tune }?.let { return it.second }
+        // As long as the palette came from a seed, the code stays short.
+        val paint = if (route.base.isEmpty()) recipe.paintOf() else null
+        return Recipe.create(recipe.style, base, Rng(Random.nextLong()).shortSeed(), tune, paint).also { ahead = base to it }
     }
 
     /** While a finger is moving: a quick half-size picture, then the exact one when it rests. */
@@ -143,19 +226,34 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
     }
 
     private fun recolor() {
-        val colors = Palettes.random(Rng(Random.nextLong()))
-        recipe = recipe.copy(colors = if (solid) colors.take(1) else colors)
-        route.base = recipe.colors
+        recipe = Recipe.create(recipe.style, emptyList(), recipe.seed, recipe.tune, Rng(Random.nextLong()).shortSeed())
+        route.base = emptyList()
         fill(); draw()
     }
 
-    private fun tune(t: Tune) { recipe = recipe.copy(tune = t); drawLive() }
+    private fun code() = CodeDialog(main, recipe) {
+        recipe = it
+        route.base = emptyList()
+        fill(); draw()
+    }.show()
+
+    private fun tune(t: Tune) { recipe = recipe.copy(tune = t.forStyle(recipe.style)); drawLive() }
 
     private fun fill() {
         panel.removeAllViews()
         panel.addView(main.row {
             addView(main.icon(R.drawable.ic_back, R.string.back) { main.goBack() }, lp(dp(44), dp(44)))
-            addView(main.label(main.getString(recipe.style.title), 16, TEXT, true).apply { maxLines = 1 }, lp(0, WRAP, 1f, l = dp(4)))
+            addView(main.column {
+                addView(main.label(main.getString(recipe.style.title), 16, TEXT, true).apply { maxLines = 1 })
+                addView(main.label(recipe.code(), 12, MUTED).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    typeface = android.graphics.Typeface.MONOSPACE
+                })
+                background = main.pressable(0, 12)
+                contentDescription = main.getString(R.string.code)
+                setOnClickListener { code() }
+            }, lp(0, WRAP, 1f, l = dp(4)))
             val loved = main.store.isFavourite(recipe)
             addView(main.icon(if (loved) R.drawable.ic_heart_on else R.drawable.ic_heart, R.string.favourite) {
                 main.store.toggleFavourite(recipe); fill()
@@ -201,14 +299,26 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
         if (!solid) {
             // Scale is logarithmic so that the middle of the track means "unchanged".
             slider(R.string.scale, (Math.log(t.scale.toDouble()) / LOG3).toFloat() / 2 + 0.5f, 0.5f) {
-                tune(recipe.tune.copy(scale = Math.exp((it - 0.5) * 2 * LOG3).toFloat()))
+                tune(recipe.tune.copy(scale = Math.exp((it - 0.5) * 2 * LOG3).toFloat(), old = false))
             }
-            slider(R.string.rotation, t.angle / 360f + 0.5f, 0.5f) { tune(recipe.tune.copy(angle = (it - 0.5f) * 360f)) }
+            if (!t.mirror) slider(R.string.rotation, t.angle / 360f + 0.5f, 0.5f) { tune(recipe.tune.copy(angle = (it - 0.5f) * 360f, old = false)) }
             slider(R.string.contrast, t.contrast / 2f, 0.5f) { tune(recipe.tune.copy(contrast = it * 2f)) }
         }
+        slider(R.string.dark, t.dark, 0f) { tune(recipe.tune.copy(dark = it)) }
         slider(R.string.shade, t.shade, 0f) { tune(recipe.tune.copy(shade = it)) }
         slider(R.string.grain, t.grain, 0f) { tune(recipe.tune.copy(grain = it)) }
+        if (solid) return
+        panel.addView(main.row {
+            if (recipe.style == Style.LINEAR) addView(main.toggle(R.string.mirror, t.mirror, CARD_HI) { set(recipe.tune.copy(mirror = !recipe.tune.mirror, old = false)) }, lp(WRAP, dp(40), r = dp(8)))
+            if (recipe.style.cells) addView(main.toggle(R.string.smooth, t.smooth, CARD_HI) { set(recipe.tune.copy(smooth = !recipe.tune.smooth)) }, lp(WRAP, dp(40), r = dp(8)))
+            if (t.x != 0f || t.y != 0f || t.scale != 1f || t.angle != 0f) addView(main.toggle(R.string.reset, false, CARD_HI) {
+                set(recipe.tune.copy(x = 0f, y = 0f, scale = 1f, angle = 0f, old = false))
+            }, lp(WRAP, dp(40)))
+        }, lp(MATCH, WRAP, t = dp(6)))
+        panel.addView(main.label(main.getString(R.string.move_hint), 12, MUTED), lp(MATCH, WRAP, t = dp(6)))
     }
+
+    private fun set(t: Tune) { recipe = recipe.copy(tune = t.forStyle(recipe.style)); fill(); draw() }
 
     /** [neutral] is where the track snaps to, so "no change" is easy to hit again. */
     private fun slider(name: Int, value: Float, neutral: Float, change: (Float) -> Unit) {
@@ -226,6 +336,7 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
                         if (!user) return
                         val v = p / 1000f
                         change(if (abs(v - neutral) < 0.025f) neutral else v)
+                        recipe = recipe.copy(tune = recipe.tune.tidy())
                     }
                     override fun onStartTrackingTouch(s: SeekBar) = Unit
                     override fun onStopTrackingTouch(s: SeekBar) = Unit
@@ -236,10 +347,10 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
 
     private fun edit(i: Int) {
         val before = recipe
-        fun put(c: Int) { recipe = recipe.copy(colors = recipe.colors.toMutableList().also { it[i] = c }) }
+        fun put(c: Int) { recipe = recipe.copy(colors = recipe.colors.toMutableList().also { it[i] = c }, paint = null) }
         val set = R.string.apply to { c: Int -> put(c); route.base = recipe.colors; panel.visibility = View.VISIBLE; fill(); draw() }
         val remove = R.string.delete to { _: Int ->
-            recipe = before.copy(colors = before.colors.filterIndexed { k, _ -> k != i })
+            recipe = before.copy(colors = before.colors.filterIndexed { k, _ -> k != i }, paint = null)
             route.base = recipe.colors; panel.visibility = View.VISIBLE; fill(); draw()
         }
         // The panel steps aside, so the wallpaper itself shows the colour as it changes.
