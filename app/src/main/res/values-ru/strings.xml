@@ -22,9 +22,10 @@
     <string name="filter_all">Всё</string>
     <string name="filter_gradients">Градиенты</string>
     <string name="filter_patterns">Узоры</string>
-    <string name="hint_colors">Удерживай, чтобы выбрать несколько</string>
+    <string name="hint_colors">Удерживай, чтобы выбрать или удалить</string>
     <string name="hint_select">Выбери до 6 цветов</string>
     <string name="max_colors">Не больше шести цветов</string>
+    <string name="restore_colors">Вернуть стандартные цвета</string>
     <string name="any_color">Любой цвет</string>
     <string name="random_wallpapers">Случайные обои</string>
     <string name="random_colors">Случайные цвета</string>

@@ -98,6 +98,11 @@ function hexToHsv(hex) {
 
 const DEG = Math.PI / 180;
 const Palettes = {
+  /** What to offer as the next colour: far enough from this one to make a gradient at once. */
+  next(hex) {
+    const [l, c, h] = hexToLch(hex);
+    return lchToHex(l + (l > 0.55 ? -0.3 : 0.3), c, h + 40 * DEG);
+  },
   /** Companions for one colour, which itself is always part of the result. */
   around(hex, rng) {
     const [l, c, h] = hexToLch(hex);

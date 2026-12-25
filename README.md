@@ -9,7 +9,7 @@ Minimalist wallpaper generator for Android and the web. Pick any colours or leav
 ## Features
 
 - 20 styles: solid colour, 7 gradients and 12 patterns.
-- Any colour, not just presets: up to six per wallpaper, with a full picker and hex input.
+- Any colour, not just presets: up to six per wallpaper, with a full picker and hex input. Add one to a wallpaper you are looking at, and a solid colour turns into a gradient.
 - Smooth gradients without banding: colours are mixed in OKLab and dithered.
 - Preferences for new wallpapers: dark (good for AMOLED screens), smooth colours in patterns, symmetric linear gradients.
 - Adjustable scale, rotation, contrast, darkness, grain and a darker top edge for the status bar.
@@ -43,6 +43,16 @@ You need JDK 17 and Android SDK 35. Set `JAVA_HOME`, and point to the SDK with `
 ```
 
 The APK appears in `app/build/outputs/apk/release/`. Without a release key it is signed with your local debug key, so it cannot update the published version. To use your own key (alias `wallgen`), set `wallgen.keystore` and `wallgen.keystore.password` in `local.properties`.
+
+### Checking that both versions agree
+
+The rules of a wallpaper (codes, palettes, colours) are written twice, in Kotlin and in JavaScript. One test runs both on thousands of random wallpapers and compares the results:
+
+```sh
+./gradlew :app:testDebugUnitTest
+```
+
+It also runs before every release build and on GitHub after a push.
 
 ## How it works
 

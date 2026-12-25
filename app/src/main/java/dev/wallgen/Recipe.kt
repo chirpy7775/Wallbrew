@@ -245,6 +245,12 @@ object Palettes {
         }
     }
 
+    /** What to offer as the next colour: far enough from [color] to make a gradient at once. */
+    fun next(color: Int): Int {
+        val b = color.toLch()
+        return Lch(b.l + if (b.l > 0.55) -0.3 else 0.3, b.c, b.h + 40 * DEG).toArgb()
+    }
+
     fun shuffle(colors: List<Int>, rng: Rng): List<Int> {
         val out = colors.toMutableList()
         for (i in out.size - 1 downTo 1) {

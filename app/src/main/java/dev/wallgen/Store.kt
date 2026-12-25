@@ -24,6 +24,22 @@ class Store(context: Context) {
         get() = colors("own")
         set(v) = putColors("own", v)
 
+    /** Ready-made colours the user has deleted; they can be brought back. */
+    var deletedDefaults: List<Int>
+        get() = colors("deleted")
+        set(v) = putColors("deleted", v)
+
+    /** Everything on the start screen: own colours first, then the ready-made ones. */
+    val palette get() = (ownColors + (defaults - deletedDefaults.toSet())).distinct()
+
+    fun keepColor(c: Int) {
+        if (c in defaults) deletedDefaults -= c else ownColors = (listOf(c) + ownColors).distinct()
+    }
+    fun deleteColors(c: Collection<Int>) {
+        ownColors -= c.toSet()
+        deletedDefaults = (deletedDefaults + c.filter { it in defaults }).distinct()
+    }
+
     val recentColors get() = colors("recent")
     fun addRecent(color: Int) = putColors("recent", (listOf(color) + recentColors).distinct().take(14))
 

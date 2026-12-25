@@ -17,8 +17,8 @@ android {
         applicationId = "dev.wallgen"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
     // The shaders are shared with the web version.
     sourceSets["main"].assets.srcDir("../shared")
@@ -55,3 +55,16 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
+dependencies {
+    // Only for the check that runs core.js of the web version next to the Kotlin code.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.graalvm.polyglot:polyglot:23.1.5")
+    testRuntimeOnly("org.graalvm.polyglot:js-community:23.1.5")
+}
+
+// Without this a change on the site alone would leave the check "up to date" and it would not run.
+tasks.withType<Test>().configureEach { inputs.files(fileTree("../web"), fileTree("../shared")) }
+
+// A release must not go out with codes that open differently on the site.
+tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn("testDebugUnitTest") }

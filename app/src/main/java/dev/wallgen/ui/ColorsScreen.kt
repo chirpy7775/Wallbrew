@@ -94,7 +94,7 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
         refresh()
     }
 
-    private fun load() = (main.store.ownColors + Store.defaults).distinct()
+    private fun load() = main.store.palette
 
     override fun insets(top: Int, bottom: Int) {
         header.setPadding(dp(20), top + dp(10), dp(8), dp(12))
@@ -128,7 +128,7 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
     }
 
     private fun addColor() = PickerDialog(
-        main, colors.first(),
+        main, colors.firstOrNull() ?: Store.defaults.first(),
         actions = listOf(
             R.string.keep to { c -> keep(c); if (selecting && c !in selected) toggle(c) },
             R.string.open to { c -> keep(c); tap(c) },
@@ -136,7 +136,7 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
     ).show()
 
     private fun keep(c: Int) {
-        if (c !in Store.defaults) main.store.ownColors = (listOf(c) + main.store.ownColors).distinct()
+        main.store.keepColor(c)
         colors = load(); refresh()
     }
 
@@ -151,9 +151,8 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
         bar.addView(main.row {
             selected.forEach { addView(View(main).apply { background = main.rounded(it, 14, 0x40FFFFFF) }, lp(dp(28), dp(28), r = dp(6))) }
             addView(View(main), lp(0, 1, 1f))
-            val own = selected.filter { it in main.store.ownColors }
-            if (own.isNotEmpty() && own.size == selected.size) addView(main.icon(R.drawable.ic_delete, R.string.delete) {
-                main.store.ownColors = main.store.ownColors - own.toSet()
+            addView(main.icon(R.drawable.ic_delete, R.string.delete) {
+                main.store.deleteColors(selected)
                 selected.clear(); colors = load(); refresh()
             }, lp(dp(44), dp(44)))
             addView(main.icon(R.drawable.ic_close, R.string.cancel) { back() }, lp(dp(44), dp(44)))
@@ -177,6 +176,11 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
             isCheckable = true
             isChecked = main.store.instantSet
             setOnMenuItemClickListener { main.store.instantSet = !main.store.instantSet; true }
+        }
+        if (main.store.deletedDefaults.isNotEmpty()) menu.add(R.string.restore_colors).setOnMenuItemClickListener {
+            main.store.deletedDefaults = emptyList()
+            colors = load(); refresh()
+            true
         }
         show()
     }

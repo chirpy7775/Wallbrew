@@ -6,7 +6,7 @@ const TEXT = {
     reroll: 'Другие варианты', another: 'Ещё вариант', recolor: 'Новые цвета', favourite: 'В избранное', copyLink: 'Скопировать ссылку',
     fullscreen: 'На весь экран', close: 'Закрыть', prev: 'Назад', next: 'Дальше', remove: 'Убрать', done: 'Готово', add: 'Добавить любой цвет',
     hex: 'Код цвета', eyedropper: 'Взять цвет с экрана', download: 'Скачать', cancel: 'Отменить',
-    hintNone: 'Сейчас цвета случайные. Выбери свои, до шести.', hintSome: 'Нажми на кружок, чтобы изменить цвет.', max: 'Не больше шести цветов',
+    hintNone: 'Сейчас цвета случайные. Выбери свои, до шести.', hintSome: 'Нажми на кружок, чтобы изменить цвет.', editColors: 'Удалить цвета', editHint: 'Нажми на цвет, чтобы удалить его из палитры.', colorGone: 'Цвет удалён', colorsGone: 'Удалено цветов', undo: 'Вернуть', restoreColors: 'Вернуть стандартные цвета', max: 'Не больше шести цветов',
     emptySaved: 'Здесь появятся обои, отмеченные сердечком.', keys: '← → варианты, H скрыть панель, D скачать, Esc закрыть',
     all: 'Всё', gradients: 'Градиенты', patterns: 'Узоры',
     solid: 'Один цвет', linear: 'Линейный', radial: 'Радиальный', conic: 'Конический', mesh: 'Переливы', plasma: 'Плазма', silk: 'Шёлк', aurora: 'Сияние',
@@ -26,7 +26,7 @@ const TEXT = {
     reroll: 'New variants', another: 'New variant', recolor: 'New colours', favourite: 'Favourite', copyLink: 'Copy link',
     fullscreen: 'Full screen', close: 'Close', prev: 'Previous', next: 'Next', remove: 'Remove', done: 'Done', add: 'Add any colour',
     hex: 'Colour code', eyedropper: 'Pick from screen', download: 'Download', cancel: 'Cancel',
-    hintNone: 'Colours are random now. Choose your own, up to six.', hintSome: 'Click a circle to change its colour.', max: 'Six colours at most',
+    hintNone: 'Colours are random now. Choose your own, up to six.', hintSome: 'Click a circle to change its colour.', editColors: 'Delete colours', editHint: 'Click a colour to delete it from the palette.', colorGone: 'Colour deleted', colorsGone: 'Colours deleted', undo: 'Undo', restoreColors: 'Restore standard colours', max: 'Six colours at most',
     emptySaved: 'Wallpapers you mark with a heart will appear here.', keys: '← → variants, H hide panel, D download, Esc close',
     all: 'Everything', gradients: 'Gradients', patterns: 'Patterns',
     solid: 'Solid colour', linear: 'Linear', radial: 'Radial', conic: 'Conic', mesh: 'Blend', plasma: 'Plasma', silk: 'Silk', aurora: 'Aurora',
@@ -51,12 +51,19 @@ document.querySelectorAll('[data-t]').forEach(e => e.textContent = T[e.dataset.t
 document.querySelectorAll('[data-a]').forEach(e => { e.title = T[e.dataset.a]; e.setAttribute('aria-label', T[e.dataset.a]); });
 $('picker').removeAttribute('title');
 
-let toastTimer;
-function toast(text) {
-  $('toast').textContent = text;
+let toastTimer, canUndo = null;
+/** Short message; with `undo` it stays longer and has a button that takes the last step back. */
+function toast(text, undo = null) {
+  canUndo = undo;
+  $('toast').replaceChildren(text, ...(undo ? [el('button', { textContent: T.undo, onclick: () => { hideToast(); undo(); } })] : []));
   $('toast').classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2600);
+  toastTimer = setTimeout(hideToast, undo ? 6000 : 2600);
+}
+function hideToast() {
+  clearTimeout(toastTimer);
+  canUndo = null;
+  $('toast').classList.remove('on');
 }
 const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const svg = id => { const t = document.createElement('template'); t.innerHTML = `<svg aria-hidden="true"><use href="#${id}"/></svg>`; return t.content.firstChild; };
@@ -83,6 +90,8 @@ const SIZES = {
 const state = {
   base: list(load('base', [])).map(c => parseHex(String(c))).filter(Boolean).slice(0, MAX_COLORS),
   own: list(load('own', [])).map(c => parseHex(String(c))).filter(Boolean),
+  deleted: list(load('deleted', [])).filter(c => DEFAULT_COLORS.includes(c)),   // ready-made colours the user does not want
+  editing: false,   // a click on the library deletes instead of choosing
   filter: load('filter', 'all'),
   size: load('size', Math.abs(mine[0] / mine[1] - 16 / 9) < 0.02 ? '5120x2880' : 'mineX'),
   custom: load('custom', [5120, 2880]),
@@ -115,6 +124,7 @@ engine.onrestored = () => { grid.redraw(); stage.recipe && stage.draw(); };
 // ---- sidebar -----------------------------------------------------------------------------
 
 function setBase(colors) {
+  if (canUndo) hideToast();   // it would undo this step as well
   state.base = colors;
   save('base', colors);
   fillColors();
@@ -122,46 +132,72 @@ function setBase(colors) {
 }
 
 function fillColors() {
-  $('chosen').replaceChildren(...swatches(state.base, (i, at) => pick(at, state.base[i], {
-    remove: () => setBase(state.base.filter((_, k) => k !== i)),
+  const without = i => {
+    const before = state.base;
+    setBase(before.filter((_, k) => k !== i));
+    toast(T.colorGone, () => setBase(before));
+  };
+  $('chosen').replaceChildren(...state.base.map((color, i) => swatch(color, at => pick(at, color, {
+    remove: () => without(i),
     done: c => { keep(c); setBase(state.base.map((o, k) => k === i ? c : o)); },
-  })));
+  }))));
   if (state.base.length < MAX_COLORS) {
-    const add = el('button', { className: 'add', title: T.add, onclick: e => pick(e.currentTarget, state.base.at(-1) || '#3F6C8F', {
-      done: c => { keep(c); setBase([...state.base, c]); },
-    }) }, svg('i-plus'));
-    add.setAttribute('aria-label', T.add);
-    $('chosen').append(add);
+    $('chosen').append(addButton(at => pick(at, state.base.at(-1) || '#3F6C8F', { done: c => { keep(c); setBase([...state.base, c]); } })));
   }
-  $('colorHint').textContent = state.base.length ? T.hintSome : T.hintNone;
+  $('colorHint').textContent = state.editing ? T.editHint : state.base.length ? T.hintSome : T.hintNone;
   $('randomColors').hidden = !state.base.length;
-  $('library').replaceChildren(...[...new Set([...state.own, ...DEFAULT_COLORS])].map(c => {
+  const library = [...new Set([...state.own, ...DEFAULT_COLORS.filter(c => !state.deleted.includes(c))])];
+  $('library').classList.toggle('editing', state.editing);
+  $('libraryEdit').textContent = state.editing ? T.done : T.editColors;
+  $('libraryEdit').hidden = !state.editing && !library.length;
+  $('libraryRestore').hidden = !state.deleted.length || !state.editing && !!library.length;
+  $('library').replaceChildren(...library.map(c => {
     const on = state.base.includes(c);
-    const b = el('button', { title: c, onclick: () => {
-      if (on) setBase(state.base.filter(o => o !== c));
+    const b = swatch(c, () => {
+      if (state.editing) forget(c);
+      else if (on) setBase(state.base.filter(o => o !== c));
       else if (state.base.length === MAX_COLORS) toast(T.max);
       else setBase([...state.base, c]);
-    } });
-    b.style.background = c;
-    b.setAttribute('aria-label', c);
+    });
     b.setAttribute('aria-pressed', on);
+    if (state.editing) {
+      b.setAttribute('aria-label', `${T.remove} ${c}`);
+      b.append(svg('i-close'));
+    }
     return b;
   }));
 }
+function addButton(click) {
+  const b = el('button', { className: 'add', title: T.add, onclick: e => click(e.currentTarget) }, svg('i-plus'));
+  b.setAttribute('aria-label', T.add);
+  return b;
+}
 /** Colours made in the picker join the library; the oldest beyond two rows drop out. */
 function keep(c) {
-  if (DEFAULT_COLORS.includes(c)) return;
+  if (DEFAULT_COLORS.includes(c)) {
+    state.deleted = state.deleted.filter(o => o !== c);
+    save('deleted', state.deleted);
+    return;
+  }
   state.own = [c, ...state.own.filter(o => o !== c)].slice(0, 18);
   save('own', state.own);
 }
-function swatches(colors, click) {
-  return colors.map((c, i) => {
-    const b = el('button', { title: c, onclick: e => click(i, e.currentTarget) });
-    b.style.background = c;
-    b.setAttribute('aria-label', c);
-    return b;
-  });
+function swatch(c, click) {
+  const b = el('button', { title: c, onclick: () => click(b) });
+  b.style.background = c;
+  b.setAttribute('aria-label', c);
+  return b;
 }
+/** Deletes a colour from the library. Several in a row are taken back together. */
+function forget(c) {
+  const was = canUndo?.library ?? { own: state.own, deleted: state.deleted, count: 0 };
+  const put = (own, deleted) => { Object.assign(state, { own, deleted }); save('own', own); save('deleted', deleted); fillColors(); };
+  was.count++;
+  put(state.own.filter(o => o !== c), DEFAULT_COLORS.includes(c) ? [...state.deleted, c] : state.deleted);
+  toast(was.count > 1 ? `${T.colorsGone}: ${was.count}` : T.colorGone, Object.assign(() => put(was.own, was.deleted), { library: was }));
+}
+$('libraryEdit').onclick = () => { state.editing = !state.editing; if (canUndo) hideToast(); fillColors(); };
+$('libraryRestore').onclick = () => { state.deleted = []; save('deleted', []); fillColors(); };
 $('randomColors').onclick = () => setBase([]);
 
 function fillStyles() {
@@ -368,6 +404,7 @@ const stage = {
   close(pop) {
     if (!this.recipe) return;
     this.version++;
+    if (canUndo) hideToast();
     this.recipe = null;
     this.busy = false;
     closePicker(true);
@@ -393,16 +430,27 @@ const stage = {
     $('stageTitle').textContent = T[r.style];
     $('love').setAttribute('aria-pressed', state.saved.includes(Recipes.encode(r)));
     $('code').value = Recipes.code(r);
-    $('stageColors').replaceChildren(...swatches(r.colors, (i, at) => {
+    const without = r.colors.length > 1 && (i => {
+      const base = this.base, before = this.recipe, colors = before.colors.filter((_, k) => k !== i), { shade, grain, dark } = before.tune;
+      // A gradient of one colour is that colour.
+      const plain = before.style === 'linear' && colors.length === 1 && { style: 'solid', tune: { ...NEUTRAL, shade, grain, dark } };
+      this.base = colors;
+      this.set({ ...before, ...plain, colors, paint: null });
+      const after = this.recipe;
+      toast(T.colorGone, () => { if (this.recipe === after) { this.base = base; this.set(before); } });
+    });
+    $('stageColors').replaceChildren(...r.colors.map((color, i) => swatch(color, at => {
       const before = this.recipe;
       const put = c => ({ ...before, colors: before.colors.map((o, k) => k === i ? c : o), paint: null });
-      pick(at, r.colors[i], {
+      pick(at, color, {
         live: c => this.set(put(c), true),
         cancel: () => this.set(before),
         done: c => { keep(c); fillColors(); this.base = put(c).colors; this.set(put(c)); },
-        remove: r.colors.length > 1 ? () => { this.base = before.colors.filter((_, k) => k !== i); this.set({ ...before, colors: this.base, paint: null }); } : null,
+        // The picker has been trying colours on: start from the picture as it was.
+        remove: without && (() => { this.recipe = before; without(i); }),
       });
-    }));
+    })));
+    if (r.colors.length < MAX_COLORS) $('stageColors').append(addButton(at => this.add(at)));
     $('prev').hidden = solid || this.at === 0;
     $('next').hidden = $('another').hidden = solid;
     for (const [key, s] of Object.entries(sliders)) {
@@ -415,6 +463,19 @@ const stage = {
     if (!solid && (r.tune.x || r.tune.y || r.tune.scale !== 1 || r.tune.angle)) {
       $('stageToggles').append(el('button', { textContent: T.reset, onclick: () => this.set({ ...this.recipe, tune: { ...this.recipe.tune, x: 0, y: 0, scale: 1, angle: 0, old: 0 } }) }));
     }
+  },
+  /** One more colour. With it a solid colour becomes a gradient, seen behind the picker right away. */
+  add(at) {
+    const before = this.recipe, first = Palettes.next(before.colors.at(-1));
+    const from = before.style !== 'solid' ? before
+      : { style: 'linear', seed: String(shortSeed(new Rng(randomSeed()))), tune: tuneFor('linear', { ...before.tune, mirror: state.wishes.mirror }) };
+    const put = c => ({ ...from, colors: [...before.colors, c], paint: null });
+    pick(at, first, {
+      live: c => this.set(put(c), true),
+      cancel: () => this.set(before),
+      done: c => { keep(c); fillColors(); this.base = put(c).colors; this.set(put(c)); },
+    });
+    this.set(put(first), true);
   },
   /**
    * Place of the picture on this screen, in device pixels: the whole wallpaper, as large as fits.
@@ -653,7 +714,7 @@ addEventListener('keydown', e => {
 // Keep Tab inside the open dialog.
 addEventListener('focusin', e => {
   const box = !$('picker').hidden ? $('picker') : stage.recipe ? $('stage') : null;
-  if (box && !box.contains(e.target)) box.focus({ preventScroll: true });
+  if (box && !box.contains(e.target) && !$('toast').contains(e.target)) box.focus({ preventScroll: true });
 });
 addEventListener('popstate', () => {
   const r = Recipes.read(location.hash);

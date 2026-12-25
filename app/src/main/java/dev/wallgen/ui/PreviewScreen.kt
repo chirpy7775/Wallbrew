@@ -13,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import dev.wallgen.Palettes
 import dev.wallgen.R
 import dev.wallgen.Recipe
 import dev.wallgen.Renderer
@@ -37,6 +38,8 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
     private var ahead: Pair<List<Int>, Recipe>? = null
     private val full = LruCache<Recipe, Bitmap>(3)
     private var busy = false
+    /** How far the row of colours is scrolled; it is rebuilt after every change. */
+    private var colorsAt = 0
     private val sharpen = Runnable { draw() }
     private val image = ImageView(main).apply { scaleType = ImageView.ScaleType.FIT_XY }
     private val panel = main.column {
@@ -267,14 +270,36 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
         }, lp(MATCH, WRAP))
 
         panel.addView(main.row {
-            addView(main.hscroll(main.row {
-                recipe.colors.forEachIndexed { i, c -> addView(main.swatch(c) { edit(i) }, lp(dp(40), dp(40), r = dp(8))) }
-            }), lp(0, WRAP, 1f))
-            addView(main.icon(R.drawable.ic_palette, R.string.other_colors, CARD_HI) { recolor() }, lp(dp(48), dp(48), l = dp(8)))
-            if (solid) addView(main.pill(main.getString(R.string.make_pattern)) {
+            addView(FrameLayout(main).apply {
+                // The plus follows the last colour; when they do not fit, the colours scroll and it stays in sight.
+                addView(main.row {
+                    addView(main.hscroll(main.row {
+                        recipe.colors.forEachIndexed { i, c -> addView(main.swatch(c) { edit(i) }, lp(dp(40), dp(40), r = dp(8))) }
+                    }).apply {
+                        // The fading edge tells that there are more colours than fit.
+                        isHorizontalFadingEdgeEnabled = true
+                        setFadingEdgeLength(dp(28))
+                        val at = colorsAt
+                        addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                                removeOnLayoutChangeListener(this)
+                                scrollTo(at, 0)
+                                setOnScrollChangeListener { _, x, _, _, _ -> colorsAt = x }
+                            }
+                        })
+                    }, lp(WRAP, WRAP, 1f))
+                    if (recipe.colors.size < Recipe.MAX_COLORS) {
+                        addView(main.icon(R.drawable.ic_plus, R.string.add_color, CARD_HI) { add() }, lp(dp(40), dp(40)))
+                    }
+                }, FrameLayout.LayoutParams(WRAP, WRAP))
+            }, lp(0, WRAP, 1f))
+            if (solid || !route.picked) {
+                addView(main.icon(R.drawable.ic_palette, R.string.other_colors, CARD_HI) { recolor() }, lp(dp(48), dp(48), l = dp(8)))
+            }
+            if (solid || route.picked) addView(main.pill(main.getString(R.string.make_pattern)) {
                 main.open(Route.Variants(recipe.colors, "all", Random.nextLong()))
             }, lp(WRAP, dp(48), l = dp(8)))
-            else addView(main.icon(R.drawable.ic_dice, R.string.another_variant, CARD_HI) {
+            if (!solid) addView(main.icon(R.drawable.ic_dice, R.string.another_variant, CARD_HI) {
                 route.index = route.recipes.lastIndex; next()
             }, lp(dp(64), dp(48), l = dp(8)))
         }, lp(MATCH, WRAP, t = dp(6)))
@@ -345,12 +370,37 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
         }, lp(MATCH, WRAP))
     }
 
+    /** One more colour. With it a solid colour becomes a gradient, seen behind the picker right away. */
+    private fun add() {
+        val before = recipe
+        val first = Palettes.next(before.colors.last())
+        val gradient = before.copy(style = Style.LINEAR, seed = Rng(Random.nextLong()).shortSeed(), tune = before.tune.copy(mirror = main.store.wishes.mirror))
+        val from = if (solid) gradient else before
+        fun put(c: Int) { recipe = from.copy(colors = before.colors + c, paint = null) }
+        panel.visibility = View.GONE
+        put(first); drawLive()
+        PickerDialog(
+            main, first,
+            live = { put(it); drawLive() },
+            cancelled = { recipe = before; panel.visibility = View.VISIBLE; draw() },
+            actions = listOf(R.string.add_color to { c ->
+                put(c)
+                if (before.style == Style.SOLID) route.picked = true
+                route.base = recipe.colors; colorsAt = END; panel.visibility = View.VISIBLE; fill(); draw()
+            }),
+        ).show()
+    }
+
     private fun edit(i: Int) {
         val before = recipe
         fun put(c: Int) { recipe = recipe.copy(colors = recipe.colors.toMutableList().also { it[i] = c }, paint = null) }
         val set = R.string.apply to { c: Int -> put(c); route.base = recipe.colors; panel.visibility = View.VISIBLE; fill(); draw() }
         val remove = R.string.delete to { _: Int ->
             recipe = before.copy(colors = before.colors.filterIndexed { k, _ -> k != i }, paint = null)
+            // A gradient of one colour is that colour.
+            if (recipe.style == Style.LINEAR && recipe.colors.size == 1) {
+                recipe = recipe.copy(style = Style.SOLID, tune = Tune(shade = recipe.tune.shade, grain = recipe.tune.grain, dark = recipe.tune.dark))
+            }
             route.base = recipe.colors; panel.visibility = View.VISIBLE; fill(); draw()
         }
         // The panel steps aside, so the wallpaper itself shows the colour as it changes.
@@ -363,5 +413,9 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
         ).show()
     }
 
-    private companion object { val LOG3 = Math.log(3.0) }
+    private companion object {
+        val LOG3 = Math.log(3.0)
+        /** Farther than any row of colours goes: scrolling stops at its end. */
+        const val END = 100_000
+    }
 }

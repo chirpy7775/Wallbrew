@@ -23,7 +23,10 @@ import org.json.JSONObject
 sealed class Route {
     object Colors : Route()
     data class Variants(var base: List<Int>, var filter: String, var seed: Long, var position: Int = 0) : Route()
-    data class Preview(var base: List<Int>, val recipes: MutableList<Recipe>, var index: Int, var tuning: Boolean = false) : Route()
+    /** [picked]: the colours were put together on this very screen, so it also leads on to other styles. */
+    data class Preview(
+        var base: List<Int>, val recipes: MutableList<Recipe>, var index: Int, var tuning: Boolean = false, var picked: Boolean = false,
+    ) : Route()
     data class Saved(var history: Boolean) : Route()
 
     fun toJson(): JSONObject = when (this) {
@@ -31,7 +34,7 @@ sealed class Route {
         is Variants -> JSONObject().put("t", "variants").put("base", codes(base)).put("filter", filter)
             .put("seed", seed.toString()).put("position", position)
         is Preview -> JSONObject().put("t", "preview").put("base", codes(base)).put("index", index)
-            .put("tuning", tuning).put("recipes", JSONArray(recipes.map { it.toJson() }))
+            .put("tuning", tuning).put("picked", picked).put("recipes", JSONArray(recipes.map { it.toJson() }))
         is Saved -> JSONObject().put("t", "saved").put("history", history)
     }
 
@@ -43,7 +46,7 @@ sealed class Route {
             "variants" -> Variants(parse(o.getString("base")), o.getString("filter"), o.getString("seed").toLong(), o.getInt("position"))
             "preview" -> o.getJSONArray("recipes").let { a ->
                 Preview(parse(o.getString("base")), (0 until a.length()).mapNotNull { Recipe.fromJson(a.getJSONObject(it)) }.toMutableList(),
-                    o.getInt("index"), o.getBoolean("tuning"))
+                    o.getInt("index"), o.getBoolean("tuning"), o.optBoolean("picked"))
             }
             "saved" -> Saved(o.getBoolean("history"))
             else -> Colors

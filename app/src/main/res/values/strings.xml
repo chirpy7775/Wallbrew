@@ -23,9 +23,10 @@
     <string name="filter_all">Everything</string>
     <string name="filter_gradients">Gradients</string>
     <string name="filter_patterns">Patterns</string>
-    <string name="hint_colors">Hold to pick several</string>
+    <string name="hint_colors">Hold to select or delete</string>
     <string name="hint_select">Pick up to 6 colours</string>
     <string name="max_colors">Six colours at most</string>
+    <string name="restore_colors">Restore standard colours</string>
     <string name="any_color">Any colour</string>
     <string name="random_wallpapers">Random wallpapers</string>
     <string name="random_colors">Random colours</string>
