@@ -8,7 +8,7 @@ Minimalist wallpaper generator for Android and the web. Pick any colours or leav
 
 ## Features
 
-- 24 styles: solid colour, 7 gradients, 12 patterns and 4 three-dimensional ones: folds of cloth, dunes, a glowing curve and the same curve with orbs.
+- 25 styles: solid colour, 7 gradients, 12 patterns and 5 three-dimensional ones: folds of cloth, dunes, a glowing curve, the same curve with orbs, and a wave with an edge that is crisp in places and soft in others.
 - Any colour, not just presets: up to six per wallpaper, with a full picker and hex input. Add one to a wallpaper you are looking at, and a solid colour turns into a gradient.
 - Smooth gradients without banding: colours are mixed in OKLab and dithered.
 - Preferences for new wallpapers: dark (good for AMOLED screens), smooth colours in patterns, symmetric linear gradients.

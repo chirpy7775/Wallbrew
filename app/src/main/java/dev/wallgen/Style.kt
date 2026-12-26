@@ -30,7 +30,8 @@ enum class Style(val title: Int, val kind: Kind) {
     FOLDS(R.string.style_folds, Kind.VOLUME),
     DUNES(R.string.style_dunes, Kind.VOLUME),
     CURVE(R.string.style_curve, Kind.VOLUME),
-    ORBS(R.string.style_orbs, Kind.VOLUME);
+    ORBS(R.string.style_orbs, Kind.VOLUME),
+    VEIL(R.string.style_veil, Kind.VOLUME);
 
     val id = name.lowercase()
 
