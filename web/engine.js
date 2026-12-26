@@ -132,7 +132,7 @@ class Engine {
    */
   tile(r, W, H, x, y, w, h, samples, file) {
     const gl = this.gl, at = this.use(r.style);
-    const pattern = PATTERNS.includes(r.style), two = pattern && this.halfFloat;
+    const edges = PATTERNS.includes(r.style) || VOLUMES.includes(r.style), two = edges && this.halfFloat;
     this.uniforms(at, r, W, H);
     gl.uniform1i(at.uSamples, samples);
     if (two) {
@@ -156,7 +156,7 @@ class Engine {
       gl.uniform4f(at.uView, x, y, -1, this.canvas.height);
     }
     gl.uniform2f(at.uLabOrigin, x - 1, y - 1);
-    gl.uniform1i(at.uPass, two ? 1 : pattern ? 3 : 2);
+    gl.uniform1i(at.uPass, two ? 1 : edges ? 3 : 2);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

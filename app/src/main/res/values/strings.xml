@@ -20,9 +20,14 @@
     <string name="style_contours">Contours</string>
     <string name="style_paper">Paper layers</string>
     <string name="style_arcs">Arcs</string>
+    <string name="style_folds">Folds</string>
+    <string name="style_dunes">Dunes</string>
+    <string name="style_curve">Curve</string>
+    <string name="style_orbs">Orbs</string>
     <string name="filter_all">Everything</string>
     <string name="filter_gradients">Gradients</string>
     <string name="filter_patterns">Patterns</string>
+    <string name="filter_volumes">3D</string>
     <string name="hint_colors">Hold to select or delete</string>
     <string name="hint_select">Pick up to 6 colours</string>
     <string name="max_colors">Six colours at most</string>

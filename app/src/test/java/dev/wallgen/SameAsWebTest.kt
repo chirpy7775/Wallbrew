@@ -54,6 +54,7 @@ class SameAsWebTest {
         assertEquals(js.eval("js", "STYLES.join()").asString(), Style.entries.joinToString(",") { it.id })
         assertEquals(js.eval("js", "GRADIENTS.join()").asString(), Style.gradients.joinToString(",") { it.id })
         assertEquals(js.eval("js", "PATTERNS.join()").asString(), Style.patterns.joinToString(",") { it.id })
+        assertEquals(js.eval("js", "VOLUMES.join()").asString(), Style.volumes.joinToString(",") { it.id })
         assertEquals(js.eval("js", "CELLS.join()").asString(), Style.entries.filter { it.cells }.joinToString(",") { it.id })
         assertEquals(js.eval("js", "DEFAULT_COLORS.join('-')").asString(), Store.defaults.text())
         assertEquals(js.eval("js", "MAX_COLORS").asInt(), Recipe.MAX_COLORS)

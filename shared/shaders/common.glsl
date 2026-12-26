@@ -187,3 +187,48 @@ vec3 inkOn(vec3 bg, float k) {
     return bg;
 }
 vec3 dark(vec3 c, float k) { return c * (1. - clamp(k, 0., .9)); }
+
+// ---- Lit surfaces: folds, dunes and orbs ----
+vec3 lightest() { vec3 c = uCol[0]; for (int i = 1; i < uN; i++) if (uCol[i].x > c.x) c = uCol[i]; return c; }
+vec3 darkest() { vec3 c = uCol[0]; for (int i = 1; i < uN; i++) if (uCol[i].x < c.x) c = uCol[i]; return c; }
+vec3 richest() { vec3 c = uCol[0]; for (int i = 1; i < uN; i++) if (length(uCol[i].yz) > length(c.yz)) c = uCol[i]; return c; }
+// The unlit side: the darkest colour, brought down to lightness l and a little calmer.
+vec3 night(float l) { vec3 c = darkest(); return c * min(1., l / max(c.x, 1e-3)) * vec3(1., .75, .75); }
+// A slow wave between 0 and 1.
+float sway(float x, float f, float at) { return .5 + .5 * sin(x * f + at * TAU); }
+// A long smooth line across the picture: its height at x and its slope there.
+vec2 swell(float x, float f, float amp, vec3 h) {
+    float a = x * f + TAU * h.x, g = f * mix(1.6, 2.4, h.z), b = x * g + TAU * h.y;
+    return amp * vec2(sin(a) + .3 * sin(b), f * cos(a) + .3 * g * cos(b));
+}
+// The contrast slider for light and shade: bends 0..1 instead of cutting it off, so highlights never go flat.
+float lit(float l, float more) { float c = max(uContrast, .15) * more; l = clamp(l, 0., 1.); return c * l / (1. + (c - 1.) * l); }
+// Light on a dark surface: out of the shadow through the full colour into the lightest one.
+vec3 glow(vec3 deep, vec3 hue, vec3 top, float l) {
+    l = lit(l, 1. + 1.5 * uDark);
+    return mix(mix(deep, hue, 1. - (1. - l) * (1. - l)), top, .8 * l * l * l);
+}
+float sheetTurn() { return (uR[8] - .5) * 2.4 + uAngle; }
+vec3 sheetShape() { return hash3(ivec2(1, 1), 16); }
+vec2 sheetLine(float x, vec3 shape) { return swell(x, 2.6, .2, shape); }
+// A bent sheet with a glow behind it, seen at q: strength of the light, its place in the palette,
+// and how much of a pure colour comes on top. The curve and orbs styles share it: the same picture
+// without spheres and with them.
+void sheet(vec2 q, out float l, out float at, out float more, out vec3 pure) {
+    vec2 r = rot(q, sheetTurn()), s = sheetLine(r.x, sheetShape());
+    float d = (r.y - s.x) / sqrt(1. + s.y * s.y);
+    if (d < 0.) {
+        // Behind the sheet: a wide glow and a bright spot that sits on its edge.
+        vec2 g = (q - (vec2(uR[2], uR[3]) - .5) * ext() * .8) / vec2(.6, .5), k = vec2(r.x - (uR[4] - .5) * .9, d) / vec2(.26, .22);
+        l = .55 * exp(-dot(g, g));
+        at = uR[6];
+        more = .9 * exp(-dot(k, k));
+        pure = mix(richest(), lightest(), .15);
+    } else {
+        l = .5 * exp(-d / mix(.05, .22, sway(r.x, 2.2, uR[9]))) * mix(.25, 1., sway(r.x, 1.7, uR[3])) + .25 * exp(-d / .008) * sway(r.x, 2.9, uR[7]);
+        at = sway(r.x, 1.5, uR[5]);
+        more = 0.;
+        pure = lightest();
+    }
+}
+vec3 behind() { return night(uR[0] < .75 ? mix(.05, .16, uR[1]) : mix(.25, .42, uR[1])); }

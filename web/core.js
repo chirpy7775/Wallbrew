@@ -4,7 +4,10 @@
 
 const GRADIENTS = ['linear', 'radial', 'conic', 'mesh', 'plasma', 'silk', 'aurora'];
 const PATTERNS = ['stripes', 'triangles', 'hexagons', 'tiles', 'mosaic', 'dots', 'circles', 'waves', 'peaks', 'contours', 'paper', 'arcs'];
-const STYLES = ['solid', ...GRADIENTS, ...PATTERNS];
+/** Lit surfaces that look three-dimensional. */
+const VOLUMES = ['folds', 'dunes', 'curve', 'orbs'];
+/** Codes hold a style's place in this list, so new ones go to the end. There is room for 31. */
+const STYLES = ['solid', ...GRADIENTS, ...PATTERNS, ...VOLUMES];
 const MAX_COLORS = 6;
 const NEUTRAL = { scale: 1, angle: 0, contrast: 1, shade: 0, grain: 0, dark: 0, mirror: 0, smooth: 0, x: 0, y: 0, old: 0 };
 // `old` marks recipes of the first versions, where colours, scale and rotation worked differently.

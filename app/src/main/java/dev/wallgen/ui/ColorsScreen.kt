@@ -158,11 +158,11 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
             addView(main.icon(R.drawable.ic_close, R.string.cancel) { back() }, lp(dp(44), dp(44)))
         }, lp(MATCH, WRAP))
         bar.addView(main.row {
-            listOf(R.string.filter_all to "all", R.string.filter_gradients to "gradients", R.string.filter_patterns to "patterns")
+            listOf(R.string.filter_all to "all", R.string.filter_gradients to "gradients", R.string.filter_patterns to "patterns", R.string.filter_volumes to "volumes")
                 .forEachIndexed { i, (name, filter) ->
                     addView(main.pill(main.getString(name), if (i == 0) TEXT else CARD_HI, if (i == 0) BG else TEXT) {
                         main.open(Route.Variants(selected.toList(), filter, Random.nextLong()))
-                    }.apply { setPadding(dp(6), 0, dp(6), 0) }, lp(0, dp(48), 1f, l = if (i == 0) 0 else dp(8)))
+                    }.apply { setPadding(dp(6), 0, dp(6), 0) }, lp(WRAP, dp(48), 1f, l = if (i == 0) 0 else dp(8)))
                 }
         }, lp(MATCH, WRAP, t = dp(10)))
     }

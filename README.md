@@ -8,7 +8,7 @@ Minimalist wallpaper generator for Android and the web. Pick any colours or leav
 
 ## Features
 
-- 20 styles: solid colour, 7 gradients and 12 patterns.
+- 24 styles: solid colour, 7 gradients, 12 patterns and 4 three-dimensional ones: folds of cloth, dunes, a glowing curve and the same curve with orbs.
 - Any colour, not just presets: up to six per wallpaper, with a full picker and hex input. Add one to a wallpaper you are looking at, and a solid colour turns into a gradient.
 - Smooth gradients without banding: colours are mixed in OKLab and dithered.
 - Preferences for new wallpapers: dark (good for AMOLED screens), smooth colours in patterns, symmetric linear gradients.
@@ -70,8 +70,8 @@ The project used to be called WallGen, so the application id is still `dev.wallg
 ### Adding a style
 
 1. Create `shared/shaders/<name>.glsl` with a `vec3 style(vec2 p)` function that returns an OKLab colour.
-2. Android: add it to `Style.kt` and its title to `strings.xml`.
-3. Web: add the name to `core.js` and its title to `app.js`, then run `python3 tools/bundle_shaders.py`.
+2. Android: add it to the end of the list in `Style.kt`, because codes hold its place there, and its title to `strings.xml`.
+3. Web: add the name to `core.js` in the same place and its title to `app.js`, then run `python3 tools/bundle_shaders.py`.
 
 The debug build can draw a contact sheet, one row per style and one column per seed, to check a style quickly:
 

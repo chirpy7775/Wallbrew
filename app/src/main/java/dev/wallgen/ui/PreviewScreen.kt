@@ -336,6 +336,11 @@ class PreviewScreen(main: MainActivity, private val route: Route.Preview) : Scre
         panel.addView(main.row {
             if (recipe.style == Style.LINEAR) addView(main.toggle(R.string.mirror, t.mirror, CARD_HI) { set(recipe.tune.copy(mirror = !recipe.tune.mirror, old = false)) }, lp(WRAP, dp(40), r = dp(8)))
             if (recipe.style.cells) addView(main.toggle(R.string.smooth, t.smooth, CARD_HI) { set(recipe.tune.copy(smooth = !recipe.tune.smooth)) }, lp(WRAP, dp(40), r = dp(8)))
+            // The same picture with spheres and without them.
+            val orbs = recipe.style == Style.ORBS
+            if (orbs || recipe.style == Style.CURVE) addView(main.toggle(R.string.style_orbs, orbs, CARD_HI) {
+                recipe = recipe.copy(style = if (orbs) Style.CURVE else Style.ORBS); fill(); draw()
+            }, lp(WRAP, dp(40), r = dp(8)))
             if (t.x != 0f || t.y != 0f || t.scale != 1f || t.angle != 0f) addView(main.toggle(R.string.reset, false, CARD_HI) {
                 set(recipe.tune.copy(x = 0f, y = 0f, scale = 1f, angle = 0f, old = false))
             }, lp(WRAP, dp(40)))

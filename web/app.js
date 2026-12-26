@@ -2,16 +2,16 @@
 {
 const TEXT = {
   ru: {
-    colors: 'Цвета', random: 'Случайные', style: 'Рисунок', size: 'Размер', format: 'Формат', variants: 'Варианты', saved: 'Избранное',
+    colors: 'Цвета', resetColors: 'Сбросить', colorsReset: 'Цвета сброшены', style: 'Рисунок', size: 'Размер', format: 'Формат', variants: 'Варианты', saved: 'Избранное',
     reroll: 'Другие варианты', another: 'Ещё вариант', recolor: 'Новые цвета', favourite: 'В избранное', copyLink: 'Скопировать ссылку',
     fullscreen: 'На весь экран', close: 'Закрыть', prev: 'Назад', next: 'Дальше', remove: 'Убрать', done: 'Готово', add: 'Добавить любой цвет',
     hex: 'Код цвета', eyedropper: 'Взять цвет с экрана', download: 'Скачать', cancel: 'Отменить',
     hintNone: 'Сейчас цвета случайные. Выбери свои, до шести.', hintSome: 'Нажми на кружок, чтобы изменить цвет.', editColors: 'Удалить цвета', editHint: 'Нажми на цвет, чтобы удалить его из палитры.', colorGone: 'Цвет удалён', colorsGone: 'Удалено цветов', undo: 'Вернуть', restoreColors: 'Вернуть стандартные цвета', max: 'Не больше шести цветов',
     emptySaved: 'Здесь появятся обои, отмеченные сердечком.', keys: '← → варианты, H скрыть панель, D скачать, Esc закрыть',
-    all: 'Всё', gradients: 'Градиенты', patterns: 'Узоры',
+    all: 'Всё', gradients: 'Градиенты', patterns: 'Узоры', volumes: '3D',
     solid: 'Один цвет', linear: 'Линейный', radial: 'Радиальный', conic: 'Конический', mesh: 'Переливы', plasma: 'Плазма', silk: 'Шёлк', aurora: 'Сияние',
     stripes: 'Полосы', triangles: 'Треугольники', hexagons: 'Соты', tiles: 'Плитка', mosaic: 'Мозаика', dots: 'Точки', circles: 'Круги', waves: 'Волны',
-    peaks: 'Горы', contours: 'Рельеф', paper: 'Слои', arcs: 'Дуги',
+    peaks: 'Горы', contours: 'Рельеф', paper: 'Слои', arcs: 'Дуги', folds: 'Складки', dunes: 'Холмы', curve: 'Изгиб', orbs: 'Шары',
     scale: 'Масштаб', angle: 'Поворот', contrast: 'Контраст', shade: 'Тень сверху', grain: 'Зерно',
     mine: 'Мой экран', mineX: 'Мой экран ×', wide: 'Широкий', phone: 'Телефон', custom: 'Свой размер…', width: 'Ширина', height: 'Высота',
     wishes: 'Предпочтения', wishDark: 'Тёмные', wishMirror: 'Симметричные', mirror: 'Симметрия', smooth: 'Плавные цвета', dark: 'Темнее',
@@ -22,16 +22,16 @@ const TEXT = {
     drawFailed: 'Не удалось нарисовать этот вариант', mb: 'МБ',
   },
   en: {
-    colors: 'Colours', random: 'Random', style: 'Style', size: 'Size', format: 'Format', variants: 'Variants', saved: 'Favourites',
+    colors: 'Colours', resetColors: 'Reset', colorsReset: 'Colours reset', style: 'Style', size: 'Size', format: 'Format', variants: 'Variants', saved: 'Favourites',
     reroll: 'New variants', another: 'New variant', recolor: 'New colours', favourite: 'Favourite', copyLink: 'Copy link',
     fullscreen: 'Full screen', close: 'Close', prev: 'Previous', next: 'Next', remove: 'Remove', done: 'Done', add: 'Add any colour',
     hex: 'Colour code', eyedropper: 'Pick from screen', download: 'Download', cancel: 'Cancel',
     hintNone: 'Colours are random now. Choose your own, up to six.', hintSome: 'Click a circle to change its colour.', editColors: 'Delete colours', editHint: 'Click a colour to delete it from the palette.', colorGone: 'Colour deleted', colorsGone: 'Colours deleted', undo: 'Undo', restoreColors: 'Restore standard colours', max: 'Six colours at most',
     emptySaved: 'Wallpapers you mark with a heart will appear here.', keys: '← → variants, H hide panel, D download, Esc close',
-    all: 'Everything', gradients: 'Gradients', patterns: 'Patterns',
+    all: 'Everything', gradients: 'Gradients', patterns: 'Patterns', volumes: '3D',
     solid: 'Solid colour', linear: 'Linear', radial: 'Radial', conic: 'Conic', mesh: 'Blend', plasma: 'Plasma', silk: 'Silk', aurora: 'Aurora',
     stripes: 'Stripes', triangles: 'Triangles', hexagons: 'Hexagons', tiles: 'Tiles', mosaic: 'Mosaic', dots: 'Dots', circles: 'Circles', waves: 'Waves',
-    peaks: 'Mountains', contours: 'Contours', paper: 'Paper layers', arcs: 'Arcs',
+    peaks: 'Mountains', contours: 'Contours', paper: 'Paper layers', arcs: 'Arcs', folds: 'Folds', dunes: 'Dunes', curve: 'Curve', orbs: 'Orbs',
     scale: 'Scale', angle: 'Rotation', contrast: 'Contrast', shade: 'Dark top', grain: 'Grain',
     mine: 'My screen', mineX: 'My screen ×', wide: 'Ultrawide', phone: 'Phone', custom: 'Custom size…', width: 'Width', height: 'Height',
     wishes: 'Preferences', wishDark: 'Dark', wishMirror: 'Symmetric', mirror: 'Symmetric', smooth: 'Smooth colours', dark: 'Darker',
@@ -102,7 +102,7 @@ const state = {
   seed: randomSeed(),
 };
 if (!(state.size in SIZES)) state.size = '5120x2880';
-if (!['all', 'gradients', 'patterns', ...STYLES].includes(state.filter)) state.filter = 'all';
+if (!['all', 'gradients', 'patterns', 'volumes', ...STYLES].includes(state.filter)) state.filter = 'all';
 
 function dimensions() {
   const fit = v => clamp(Math.round(+v) || 64, 64, 16384);
@@ -145,7 +145,7 @@ function fillColors() {
     $('chosen').append(addButton(at => pick(at, state.base.at(-1) || '#3F6C8F', { done: c => { keep(c); setBase([...state.base, c]); } })));
   }
   $('colorHint').textContent = state.editing ? T.editHint : state.base.length ? T.hintSome : T.hintNone;
-  $('randomColors').hidden = !state.base.length;
+  $('resetColors').hidden = !state.base.length;
   const library = [...new Set([...state.own, ...DEFAULT_COLORS.filter(c => !state.deleted.includes(c))])];
   $('library').classList.toggle('editing', state.editing);
   $('libraryEdit').textContent = state.editing ? T.done : T.editColors;
@@ -198,7 +198,7 @@ function forget(c) {
 }
 $('libraryEdit').onclick = () => { state.editing = !state.editing; if (canUndo) hideToast(); fillColors(); };
 $('libraryRestore').onclick = () => { state.deleted = []; save('deleted', []); fillColors(); };
-$('randomColors').onclick = () => setBase([]);
+$('resetColors').onclick = () => { const before = state.base; setBase([]); toast(T.colorsReset, () => setBase(before)); };
 
 function fillStyles() {
   const chip = f => {
@@ -206,7 +206,7 @@ function fillStyles() {
     b.setAttribute('aria-pressed', state.filter === f);
     return b;
   };
-  $('styles').replaceChildren(...['all', 'gradients', 'patterns', 'solid'].map(chip), el('hr'), ...GRADIENTS.map(chip), el('hr'), ...PATTERNS.map(chip));
+  $('styles').replaceChildren(...['all', 'gradients', 'patterns', 'volumes', 'solid'].map(chip), ...[GRADIENTS, PATTERNS, VOLUMES].flatMap(group => [el('hr'), ...group.map(chip)]));
 }
 
 function toggles(box, keys, values, change) {
@@ -216,7 +216,7 @@ function toggles(box, keys, values, change) {
     return b;
   }));
 }
-const shownStyles = () => ({ all: [...GRADIENTS, ...PATTERNS], gradients: GRADIENTS, patterns: PATTERNS }[state.filter] || [state.filter]);
+const shownStyles = () => ({ all: [...GRADIENTS, ...PATTERNS, ...VOLUMES], gradients: GRADIENTS, patterns: PATTERNS, volumes: VOLUMES }[state.filter] || [state.filter]);
 /** Symmetry exists for linear gradients only, so it is offered and used when they are chosen on their own. */
 const symmetry = () => state.filter === 'linear';
 function fillWishes() {
@@ -459,6 +459,8 @@ const stage = {
     }
     const keys = r.style === 'linear' ? [['mirror', 'mirror']] : CELLS.includes(r.style) ? [['smooth', 'smooth']] : [];
     toggles($('stageToggles'), keys, r.tune, (key, v) => this.set({ ...this.recipe, tune: tuneFor(r.style, { ...this.recipe.tune, ...(key === 'mirror' && { old: 0 }), [key]: v }) }));
+    // The same picture with spheres and without them.
+    if (r.style === 'orbs' || r.style === 'curve') toggles($('stageToggles'), [['orbs', 'orbs']], { orbs: r.style === 'orbs' }, (_, v) => this.set({ ...this.recipe, style: v ? 'orbs' : 'curve' }));
     $('moveHint').hidden = solid;
     if (!solid && (r.tune.x || r.tune.y || r.tune.scale !== 1 || r.tune.angle)) {
       $('stageToggles').append(el('button', { textContent: T.reset, onclick: () => this.set({ ...this.recipe, tune: { ...this.recipe.tune, x: 0, y: 0, scale: 1, angle: 0, old: 0 } }) }));

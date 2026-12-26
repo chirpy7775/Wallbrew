@@ -105,8 +105,8 @@ class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Sc
 
     private fun fillChips() {
         chips.removeAllViews()
-        val items = listOf("all" to R.string.filter_all, "gradients" to R.string.filter_gradients, "patterns" to R.string.filter_patterns) +
-            (Style.gradients + Style.patterns).map { it.id to it.title }
+        val items = listOf("all" to R.string.filter_all, "gradients" to R.string.filter_gradients, "patterns" to R.string.filter_patterns, "volumes" to R.string.filter_volumes) +
+            Style.forFilter("all").map { it.id to it.title }
         for ((id, name) in items) {
             val on = id == route.filter
             chips.addView(main.pill(main.getString(name), if (on) TEXT else CARD, if (on) BG else TEXT) {

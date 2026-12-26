@@ -112,7 +112,7 @@ class Renderer private constructor(private val context: Context) {
         glUseProgram(program)
         uniforms(program, recipe, w, h)
         val pass = glGetUniformLocation(program, "uPass")
-        val twoPass = recipe.style.pattern && halfFloat
+        val twoPass = recipe.style.edges && halfFloat
         val scene = if (twoPass) Target(w, h, GL_RGBA16F) else null
         var target: Target? = null
         try {
@@ -122,7 +122,7 @@ class Renderer private constructor(private val context: Context) {
             }
             target = Target(w, h, GL_RGBA8)
             glBindTexture(GL_TEXTURE_2D, scene?.texture ?: 0)
-            glUniform1i(pass, if (scene != null) 1 else if (recipe.style.pattern) 3 else 2)
+            glUniform1i(pass, if (scene != null) 1 else if (recipe.style.edges) 3 else 2)
             target.fill()
 
             val size = w * h * 4

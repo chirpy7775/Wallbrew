@@ -19,9 +19,14 @@
     <string name="style_contours">Рельеф</string>
     <string name="style_paper">Слои</string>
     <string name="style_arcs">Дуги</string>
+    <string name="style_folds">Складки</string>
+    <string name="style_dunes">Холмы</string>
+    <string name="style_curve">Изгиб</string>
+    <string name="style_orbs">Шары</string>
     <string name="filter_all">Всё</string>
     <string name="filter_gradients">Градиенты</string>
     <string name="filter_patterns">Узоры</string>
+    <string name="filter_volumes">3D</string>
     <string name="hint_colors">Удерживай, чтобы выбрать или удалить</string>
     <string name="hint_select">Выбери до 6 цветов</string>
     <string name="max_colors">Не больше шести цветов</string>
