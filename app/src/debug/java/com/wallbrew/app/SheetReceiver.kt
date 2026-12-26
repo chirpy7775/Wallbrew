@@ -1,4 +1,4 @@
-package dev.wallgen
+package com.wallbrew.app
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10,7 +10,7 @@ import kotlin.concurrent.thread
 
 /**
  * Dev tool: draws a contact sheet, one row per style, one column per seed.
- * adb shell am broadcast -n dev.wallgen/.SheetReceiver --es filter patterns --es colors "#112233,#445566" --ei cols 8 --ei seed 1
+ * adb shell am broadcast -n com.wallbrew.app/.SheetReceiver --es filter patterns --es colors "#112233,#445566" --ei cols 8 --ei seed 1
  */
 class SheetReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

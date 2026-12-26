@@ -1,4 +1,4 @@
-package dev.wallgen.ui
+package com.wallbrew.app.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
@@ -17,9 +17,9 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import dev.wallgen.Recipe
-import dev.wallgen.Renderer
-import dev.wallgen.toLab
+import com.wallbrew.app.Recipe
+import com.wallbrew.app.Renderer
+import com.wallbrew.app.toLab
 
 const val BG = 0xFF111114.toInt()
 const val CARD = 0xFF222227.toInt()

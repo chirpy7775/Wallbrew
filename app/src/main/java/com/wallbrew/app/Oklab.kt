@@ -1,4 +1,4 @@
-package dev.wallgen
+package com.wallbrew.app
 
 import kotlin.math.atan2
 import kotlin.math.cbrt

@@ -1,4 +1,4 @@
-package dev.wallgen
+package com.wallbrew.app
 
 import org.json.JSONArray
 import org.json.JSONObject

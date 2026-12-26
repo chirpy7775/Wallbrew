@@ -1,4 +1,4 @@
-package dev.wallgen
+package com.wallbrew.app
 
 enum class Kind { SOLID, GRADIENT, PATTERN, VOLUME }
 

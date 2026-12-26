@@ -1,4 +1,4 @@
-package dev.wallgen
+package com.wallbrew.app
 
 import java.io.File
 import java.util.Random

@@ -1,4 +1,4 @@
-package dev.wallgen.ui
+package com.wallbrew.app.ui
 
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -9,12 +9,12 @@ import android.widget.GridView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
-import dev.wallgen.R
-import dev.wallgen.Recipe
-import dev.wallgen.Store
-import dev.wallgen.Style
-import dev.wallgen.Wallpapers
-import dev.wallgen.hex
+import com.wallbrew.app.R
+import com.wallbrew.app.Recipe
+import com.wallbrew.app.Store
+import com.wallbrew.app.Style
+import com.wallbrew.app.Wallpapers
+import com.wallbrew.app.hex
 import kotlin.random.Random
 
 /** Start screen: a grid of colours. Tap opens one, long press starts picking several. */

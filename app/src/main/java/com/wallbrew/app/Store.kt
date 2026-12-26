@@ -1,11 +1,11 @@
-package dev.wallgen
+package com.wallbrew.app
 
 import android.content.Context
 import org.json.JSONArray
 
 /** User data in SharedPreferences: own colours, recent picks, favourites, history. */
 class Store(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("wallgen", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("wallbrew", Context.MODE_PRIVATE)
 
     var instantSet: Boolean
         get() = prefs.getBoolean("instant", false)

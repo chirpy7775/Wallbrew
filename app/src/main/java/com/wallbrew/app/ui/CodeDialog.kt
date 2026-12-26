@@ -1,4 +1,4 @@
-package dev.wallgen.ui
+package com.wallbrew.app.ui
 
 import android.app.Dialog
 import android.content.ClipData
@@ -12,8 +12,8 @@ import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
-import dev.wallgen.R
-import dev.wallgen.Recipe
+import com.wallbrew.app.R
+import com.wallbrew.app.Recipe
 
 /**
  * Shows the code of [current] to copy or change, or asks for one when there is no wallpaper yet.

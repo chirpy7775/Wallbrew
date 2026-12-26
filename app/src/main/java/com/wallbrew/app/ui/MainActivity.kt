@@ -1,4 +1,4 @@
-package dev.wallgen.ui
+package com.wallbrew.app.ui
 
 import android.app.Activity
 import android.os.Build
@@ -10,12 +10,12 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
-import dev.wallgen.R
-import dev.wallgen.Recipe
-import dev.wallgen.Store
-import dev.wallgen.Wallpapers
-import dev.wallgen.hex
-import dev.wallgen.parseHex
+import com.wallbrew.app.R
+import com.wallbrew.app.Recipe
+import com.wallbrew.app.Store
+import com.wallbrew.app.Wallpapers
+import com.wallbrew.app.hex
+import com.wallbrew.app.parseHex
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -81,7 +81,7 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        dev.wallgen.Renderer.get(this)
+        com.wallbrew.app.Renderer.get(this)
         container = FrameLayout(this).apply { setBackgroundColor(BG) }
         setContentView(container)
         container.setOnApplyWindowInsetsListener { _, insets ->

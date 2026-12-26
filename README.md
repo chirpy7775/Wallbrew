@@ -65,8 +65,6 @@ There are no stored images. Every wallpaper is computed by a GLSL shader from a 
 | `web/` | Web version, plain JavaScript and WebGL 2 |
 | `tools/bundle_shaders.py` | Packs the shaders into `web/shaders.js`; run it after changing a shader |
 
-The project used to be called WallGen, so the application id is still `dev.wallgen`.
-
 ### Adding a style
 
 1. Create `shared/shaders/<name>.glsl` with a `vec3 style(vec2 p)` function that returns an OKLab colour.
@@ -76,8 +74,8 @@ The project used to be called WallGen, so the application id is still `dev.wallg
 The debug build can draw a contact sheet, one row per style and one column per seed, to check a style quickly:
 
 ```sh
-adb shell "am broadcast -n dev.wallgen.debug/dev.wallgen.SheetReceiver --es filter patterns --es colors '#1F2C3B' --ei cols 10 --ei seed 1"
-adb pull /sdcard/Android/data/dev.wallgen.debug/files/sheet.png
+adb shell "am broadcast -n com.wallbrew.app.debug/com.wallbrew.app.SheetReceiver --es filter patterns --es colors '#1F2C3B' --ei cols 10 --ei seed 1"
+adb pull /sdcard/Android/data/com.wallbrew.app.debug/files/sheet.png
 ```
 
 ## License

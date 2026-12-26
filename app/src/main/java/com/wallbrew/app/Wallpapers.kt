@@ -1,4 +1,4 @@
-package dev.wallgen
+package com.wallbrew.app
 
 import android.app.WallpaperManager
 import android.content.ContentValues

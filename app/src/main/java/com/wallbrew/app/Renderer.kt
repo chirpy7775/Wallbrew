@@ -1,4 +1,4 @@
-package dev.wallgen
+package com.wallbrew.app
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -37,7 +37,7 @@ class Renderer private constructor(private val context: Context) {
     private var halfFloat = false
 
     init {
-        Thread(::loop, "wallgen-render").apply { isDaemon = true }.start()
+        Thread(::loop, "wallbrew-render").apply { isDaemon = true }.start()
         // Compile every style while the user is still looking at the first screen.
         // Lowest priority: anything really requested goes first.
         for (style in Style.entries) {

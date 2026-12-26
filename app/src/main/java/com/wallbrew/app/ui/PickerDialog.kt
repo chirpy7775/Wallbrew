@@ -1,4 +1,4 @@
-package dev.wallgen.ui
+package com.wallbrew.app.ui
 
 import android.annotation.SuppressLint
 import android.app.Dialog
@@ -22,11 +22,11 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
-import dev.wallgen.R
-import dev.wallgen.Store
-import dev.wallgen.hex
-import dev.wallgen.parseHex
-import dev.wallgen.toLch
+import com.wallbrew.app.R
+import com.wallbrew.app.Store
+import com.wallbrew.app.hex
+import com.wallbrew.app.parseHex
+import com.wallbrew.app.toLch
 
 /** Saturation/brightness square or a hue bar, depending on [hueBar]. */
 @SuppressLint("ViewConstructor")

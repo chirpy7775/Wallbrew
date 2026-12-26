@@ -10,15 +10,14 @@ val local = Properties().apply {
 }
 
 android {
-    namespace = "dev.wallgen"
+    namespace = "com.wallbrew.app"
     compileSdk = 35
     defaultConfig {
-        // The former name of the app: changing it would make updates a separate app.
-        applicationId = "dev.wallgen"
+        applicationId = "com.wallbrew.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.6.1"
     }
     // The shaders are shared with the web version.
     sourceSets["main"].assets.srcDir("../shared")

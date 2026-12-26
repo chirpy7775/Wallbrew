@@ -1,4 +1,4 @@
-package dev.wallgen.ui
+package com.wallbrew.app.ui
 
 import android.view.View
 import android.view.ViewGroup
@@ -7,12 +7,12 @@ import android.widget.BaseAdapter
 import android.widget.GridView
 import android.widget.LinearLayout
 import android.widget.TextView
-import dev.wallgen.R
-import dev.wallgen.Recipe
-import dev.wallgen.Rng
-import dev.wallgen.Style
-import dev.wallgen.Tune
-import dev.wallgen.Wallpapers
+import com.wallbrew.app.R
+import com.wallbrew.app.Recipe
+import com.wallbrew.app.Rng
+import com.wallbrew.app.Style
+import com.wallbrew.app.Tune
+import com.wallbrew.app.Wallpapers
 import kotlin.random.Random
 
 /** Endless grid of different wallpapers made from the chosen colours. */

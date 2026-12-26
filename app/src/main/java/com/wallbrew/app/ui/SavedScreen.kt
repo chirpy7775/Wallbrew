@@ -1,13 +1,13 @@
-package dev.wallgen.ui
+package com.wallbrew.app.ui
 
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.GridView
-import dev.wallgen.R
-import dev.wallgen.Recipe
-import dev.wallgen.Wallpapers
+import com.wallbrew.app.R
+import com.wallbrew.app.Recipe
+import com.wallbrew.app.Wallpapers
 
 /** Favourites and everything that was ever set as wallpaper. */
 class SavedScreen(main: MainActivity, private val route: Route.Saved) : Screen(main) {

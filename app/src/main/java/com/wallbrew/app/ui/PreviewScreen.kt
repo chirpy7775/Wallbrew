@@ -1,4 +1,4 @@
-package dev.wallgen.ui
+package com.wallbrew.app.ui
 
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
@@ -13,14 +13,14 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
-import dev.wallgen.Palettes
-import dev.wallgen.R
-import dev.wallgen.Recipe
-import dev.wallgen.Renderer
-import dev.wallgen.Rng
-import dev.wallgen.Style
-import dev.wallgen.Tune
-import dev.wallgen.Wallpapers
+import com.wallbrew.app.Palettes
+import com.wallbrew.app.R
+import com.wallbrew.app.Recipe
+import com.wallbrew.app.Renderer
+import com.wallbrew.app.Rng
+import com.wallbrew.app.Style
+import com.wallbrew.app.Tune
+import com.wallbrew.app.Wallpapers
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
