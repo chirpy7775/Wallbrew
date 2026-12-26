@@ -79,3 +79,7 @@ The debug build can draw a contact sheet, one row per style and one column per s
 adb shell "am broadcast -n dev.wallgen.debug/dev.wallgen.SheetReceiver --es filter patterns --es colors '#1F2C3B' --ei cols 10 --ei seed 1"
 adb pull /sdcard/Android/data/dev.wallgen.debug/files/sheet.png
 ```
+
+## License
+
+Wallbrew is under the [GNU General Public License v3.0](LICENSE).
