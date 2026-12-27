@@ -6,8 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.GridView
-import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.TextView
 import com.wallbrew.app.R
 import com.wallbrew.app.Recipe
@@ -17,20 +15,14 @@ import com.wallbrew.app.Wallpapers
 import com.wallbrew.app.hex
 import kotlin.random.Random
 
-/** Start screen: a grid of colours. Tap opens one, long press starts picking several. */
+/** The start screen's grid of colours. Tap opens one, long press starts picking several. */
 class ColorsScreen(main: MainActivity) : Screen(main) {
     private var colors = load()
     private val selected = ArrayList<Int>()
-    val selecting get() = selected.isNotEmpty()
+    private val selecting get() = selected.isNotEmpty()
+    private var bottom = 0
 
-    private val title = main.label(main.getString(R.string.app_name), 26, TEXT, true)
-    private val hint = main.label("", 13, MUTED)
-    private val header = main.row {
-        addView(main.column { addView(title); addView(hint) }, lp(0, WRAP, 1f))
-        addView(main.icon(R.drawable.ic_heart, R.string.favourites) { main.open(Route.Saved(false)) }, lp(dp(48), dp(48)))
-        addView(main.icon(R.drawable.ic_history, R.string.history) { main.open(Route.Saved(true)) }, lp(dp(48), dp(48)))
-        addView(main.icon(R.drawable.ic_more, R.string.more, click = ::menu), lp(dp(48), dp(48)))
-    }
+    private val hint = main.label("", 13, MUTED).apply { setPadding(dp(20), 0, dp(20), dp(10)) }
     private val grid = GridView(main).apply {
         numColumns = 3
         horizontalSpacing = dp(10)
@@ -39,9 +31,6 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
         isVerticalScrollBarEnabled = false
         selector = android.graphics.drawable.ColorDrawable(0)
     }
-    private val random = main.pill(main.getString(R.string.random_wallpapers), TEXT, BG) {
-        main.open(Route.Variants(emptyList(), "all", Random.nextLong()))
-    }.apply { elevation = dp(6).toFloat() }
     private val bar = main.column {
         background = main.rounded(CARD, 28)
         elevation = dp(8).toFloat()
@@ -86,10 +75,9 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
 
     init {
         addView(main.column {
-            addView(header, lp(MATCH, WRAP))
+            addView(hint, lp(MATCH, WRAP))
             addView(grid, lp(MATCH, 0, 1f))
         }, LayoutParams(MATCH, MATCH))
-        addView(random, LayoutParams(WRAP, dp(52), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         addView(bar, LayoutParams(MATCH, WRAP, Gravity.BOTTOM))
         grid.adapter = adapter
         refresh()
@@ -98,12 +86,14 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
     private fun load() = main.store.palette
 
     override fun insets(top: Int, bottom: Int) {
-        header.setPadding(dp(20), top + dp(10), dp(8), dp(12))
-        grid.setPadding(dp(16), dp(4), dp(16), bottom + dp(90))
-        (random.layoutParams as LayoutParams).bottomMargin = bottom + dp(18)
+        this.bottom = bottom
+        padGrid()
         (bar.layoutParams as LayoutParams).setMargins(dp(10), 0, dp(10), bottom + dp(10))
         requestLayout()
     }
+
+    /** Leaves room for the bar, so the last colours can be scrolled out from under it. */
+    private fun padGrid() = grid.setPadding(dp(16), dp(4), dp(16), bottom + dp(if (selecting) 150 else 16))
 
     override fun resumed() { colors = load(); refresh() }
 
@@ -144,9 +134,8 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
     private fun refresh() {
         adapter.notifyDataSetChanged()
         hint.text = main.getString(if (selecting) R.string.hint_select else R.string.hint_colors)
-        random.visibility = if (selecting) View.GONE else View.VISIBLE
+        padGrid()
         bar.visibility = if (selecting) View.VISIBLE else View.GONE
-        main.syncBack()
         if (!selecting) return
         bar.removeAllViews()
         bar.addView(main.row {
@@ -166,23 +155,5 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
                     }.apply { setPadding(dp(6), 0, dp(6), 0) }, lp(WRAP, dp(48), 1f, l = if (i == 0) 0 else dp(8)))
                 }
         }, lp(MATCH, WRAP, t = dp(10)))
-    }
-
-    private fun menu(anchor: View) = PopupMenu(main, anchor).run {
-        menu.add(R.string.open_code).setOnMenuItemClickListener {
-            CodeDialog(main) { main.open(Route.Preview(emptyList(), mutableListOf(it), 0)) }.show()
-            true
-        }
-        menu.add(R.string.instant_set).apply {
-            isCheckable = true
-            isChecked = main.store.instantSet
-            setOnMenuItemClickListener { main.store.instantSet = !main.store.instantSet; true }
-        }
-        if (main.store.deletedDefaults.isNotEmpty()) menu.add(R.string.restore_colors).setOnMenuItemClickListener {
-            main.store.deletedDefaults = emptyList()
-            colors = load(); refresh()
-            true
-        }
-        show()
     }
 }

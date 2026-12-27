@@ -33,7 +33,8 @@
     <string name="max_colors">Не больше шести цветов</string>
     <string name="restore_colors">Вернуть стандартные цвета</string>
     <string name="any_color">Любой цвет</string>
-    <string name="random_wallpapers">Случайные обои</string>
+    <string name="home_random">Случайные</string>
+    <string name="home_custom">Свои</string>
     <string name="random_colors">Случайные цвета</string>
     <string name="favourites">Избранное</string>
     <string name="history">История</string>

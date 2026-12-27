@@ -26,6 +26,8 @@ const val CARD = 0xFF222227.toInt()
 const val CARD_HI = 0xFF34343B.toInt()
 const val TEXT = 0xFFF2F2F4.toInt()
 const val MUTED = 0xFFA6A6AE.toInt()
+/** Large text that is not chosen now. */
+const val FAINT = 0xFF76767F.toInt()
 const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 

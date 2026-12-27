@@ -15,8 +15,11 @@ import com.wallbrew.app.Tune
 import com.wallbrew.app.Wallpapers
 import kotlin.random.Random
 
-/** Endless grid of different wallpapers made from the chosen colours. */
-class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Screen(main) {
+/**
+ * Endless grid of different wallpapers made from the chosen colours.
+ * On the start screen ([home]) the colours are always random and the first row belongs to [HomeScreen].
+ */
+class VariantsScreen(main: MainActivity, private val route: Route.Variants, private val home: Boolean = false) : Screen(main) {
     private val ratio = Wallpapers.screenSize(main).let { it.y.toFloat() / it.x }
     private var count: Int = 30
     private val chips = main.row()
@@ -34,12 +37,20 @@ class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Sc
         selector = android.graphics.drawable.ColorDrawable(0)
     }
     private val header = main.column {
-        addView(main.row {
-            addView(main.icon(R.drawable.ic_back, R.string.back) { main.goBack() }, lp(dp(48), dp(48)))
-            addView(main.hscroll(palette), lp(0, WRAP, 1f))
-            addView(main.icon(R.drawable.ic_dice, R.string.more_variants, CARD_HI) { reroll() }, lp(dp(48), dp(48), l = dp(8), r = dp(12)))
-        }, lp(MATCH, WRAP))
-        addView(main.hscroll(chips).apply { setPadding(dp(12), 0, dp(12), 0) }, lp(MATCH, WRAP, t = dp(8), b = dp(8)))
+        val dice = main.icon(R.drawable.ic_dice, R.string.more_variants, CARD_HI) { reroll() }
+        val styles = main.hscroll(chips).apply { setPadding(dp(12), 0, dp(12), 0) }
+        if (home) addView(main.row {
+            addView(styles, lp(0, WRAP, 1f))
+            addView(dice, lp(dp(48), dp(48), l = dp(8), r = dp(12)))
+        }, lp(MATCH, WRAP, b = dp(4)))
+        else {
+            addView(main.row {
+                addView(main.icon(R.drawable.ic_back, R.string.back) { main.goBack() }, lp(dp(48), dp(48)))
+                addView(main.hscroll(palette), lp(0, WRAP, 1f))
+                addView(dice, lp(dp(48), dp(48), l = dp(8), r = dp(12)))
+            }, lp(MATCH, WRAP))
+            addView(styles, lp(MATCH, WRAP, t = dp(8), b = dp(8)))
+        }
         addView(main.hscroll(wishes).apply { setPadding(dp(12), 0, dp(12), 0) }, lp(MATCH, WRAP, b = dp(8)))
     }
 
@@ -75,8 +86,15 @@ class VariantsScreen(main: MainActivity, private val route: Route.Variants) : Sc
     }
 
     override fun insets(top: Int, bottom: Int) {
-        header.setPadding(dp(4), top + dp(6), 0, 0)
+        header.setPadding(dp(4), if (home) 0 else top + dp(6), 0, 0)
         grid.setPadding(dp(12), dp(4), dp(12), bottom + dp(16))
+    }
+
+    /** The wishes may have been changed on another screen of this kind. */
+    override fun resumed() {
+        if (tune == main.store.wishes) return
+        tune = main.store.wishes
+        fillWishes(); reload()
     }
 
     /** Item [i] is a pure function of the grid seed, so scrolling back shows the same picture. */

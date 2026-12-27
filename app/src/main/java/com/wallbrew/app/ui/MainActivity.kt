@@ -18,10 +18,12 @@ import com.wallbrew.app.hex
 import com.wallbrew.app.parseHex
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.random.Random
 
 /** Where the user is. Plain data, so it survives the restart that a wallpaper change causes. */
 sealed class Route {
-    object Colors : Route()
+    /** [custom]: on the side with colours, not on the feed of random wallpapers. */
+    data class Home(var custom: Boolean = false, val feed: Variants = Variants(emptyList(), "all", Random.nextLong())) : Route()
     data class Variants(var base: List<Int>, var filter: String, var seed: Long, var position: Int = 0) : Route()
     /** [picked]: the colours were put together on this very screen, so it also leads on to other styles. */
     data class Preview(
@@ -30,7 +32,7 @@ sealed class Route {
     data class Saved(var history: Boolean) : Route()
 
     fun toJson(): JSONObject = when (this) {
-        Colors -> JSONObject().put("t", "colors")
+        is Home -> JSONObject().put("t", "home").put("custom", custom).put("feed", feed.toJson())
         is Variants -> JSONObject().put("t", "variants").put("base", codes(base)).put("filter", filter)
             .put("seed", seed.toString()).put("position", position)
         is Preview -> JSONObject().put("t", "preview").put("base", codes(base)).put("index", index)
@@ -42,14 +44,18 @@ sealed class Route {
         private fun codes(c: List<Int>) = c.joinToString(",") { it.hex() }
         private fun parse(s: String) = s.split(',').mapNotNull(::parseHex)
 
+        private fun variants(o: JSONObject) =
+            Variants(parse(o.getString("base")), o.getString("filter"), o.getString("seed").toLong(), o.getInt("position"))
+
         fun fromJson(o: JSONObject): Route = when (o.getString("t")) {
-            "variants" -> Variants(parse(o.getString("base")), o.getString("filter"), o.getString("seed").toLong(), o.getInt("position"))
+            "variants" -> variants(o)
             "preview" -> o.getJSONArray("recipes").let { a ->
                 Preview(parse(o.getString("base")), (0 until a.length()).mapNotNull { Recipe.fromJson(a.getJSONObject(it)) }.toMutableList(),
                     o.getInt("index"), o.getBoolean("tuning"), o.optBoolean("picked"))
             }
             "saved" -> Saved(o.getBoolean("history"))
-            else -> Colors
+            "home" -> Home(o.getBoolean("custom"), variants(o.getJSONObject("feed")))
+            else -> Home()
         }
     }
 }
@@ -59,6 +65,8 @@ abstract class Screen(val main: MainActivity) : FrameLayout(main) {
     abstract fun insets(top: Int, bottom: Int)
     /** The screen became visible again after going back to it. */
     open fun resumed() = Unit
+    /** True while [back] has something to do, even on the first screen. */
+    open val usesBack: Boolean get() = false
     /** Returns true if the screen used the back gesture itself. */
     open fun back(): Boolean = false
 }
@@ -93,7 +101,7 @@ class MainActivity : Activity() {
         if (saved != null) {
             val a = JSONArray(saved)
             for (i in 0 until a.length()) open(Route.fromJson(a.getJSONObject(i)), false)
-        } else open(Route.Colors, false)
+        } else open(Route.Home(), false)
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -103,7 +111,7 @@ class MainActivity : Activity() {
 
     fun open(route: Route, animate: Boolean = true) {
         val screen = when (route) {
-            Route.Colors -> ColorsScreen(this)
+            is Route.Home -> HomeScreen(this, route)
             is Route.Variants -> VariantsScreen(this, route)
             is Route.Preview -> PreviewScreen(this, route)
             is Route.Saved -> SavedScreen(this, route)
@@ -137,7 +145,7 @@ class MainActivity : Activity() {
     /** Register for back only when there is somewhere to go, so the system can animate leaving the app. */
     fun syncBack() {
         if (Build.VERSION.SDK_INT < 33) return
-        val needed = stack.size > 1 || (stack.lastOrNull()?.second as? ColorsScreen)?.selecting == true
+        val needed = stack.size > 1 || stack.lastOrNull()?.second?.usesBack == true
         val callback = backCallback as OnBackInvokedCallback?
         if (needed && callback == null) {
             backCallback = OnBackInvokedCallback { goBack() }.also {
