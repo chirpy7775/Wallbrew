@@ -27,7 +27,8 @@ class ColorsScreen(main: MainActivity) : Screen(main) {
     private val hint = main.label("", 13, MUTED)
     private val header = main.row {
         addView(main.column { addView(title); addView(hint) }, lp(0, WRAP, 1f))
-        addView(main.icon(R.drawable.ic_heart, R.string.saved) { main.open(Route.Saved(false)) }, lp(dp(48), dp(48)))
+        addView(main.icon(R.drawable.ic_heart, R.string.favourites) { main.open(Route.Saved(false)) }, lp(dp(48), dp(48)))
+        addView(main.icon(R.drawable.ic_history, R.string.history) { main.open(Route.Saved(true)) }, lp(dp(48), dp(48)))
         addView(main.icon(R.drawable.ic_more, R.string.more, click = ::menu), lp(dp(48), dp(48)))
     }
     private val grid = GridView(main).apply {
